@@ -50,7 +50,7 @@ npm test          # Vitest 단위 테스트
 
 `next.config.ts`에 `cacheComponents: true`, `partialPrefetching: true`가 설정되어 있습니다.
 
-- 쿠키, 세션 등 요청 시점 데이터를 읽는 컴포넌트는 `<Suspense>` 안에 두어야 합니다. 그렇지 않으면 빌드가 실패합니다. `AuthButton`과 `app/protected/page.tsx`의 `UserDetails`가 이 패턴입니다.
+- 쿠키, 세션 등 요청 시점 데이터를 읽는 컴포넌트는 `<Suspense>` 안에 두어야 합니다. 그렇지 않으면 빌드가 실패합니다. `app/page.tsx`의 `RoleRedirect`와 `app/(staff)/layout.tsx`의 `StaffShell`이 이 패턴입니다.
 - 캐싱 관련 코드를 쓰기 전에 설치된 버전의 문서(`node_modules/next/dist/docs/`)를 확인합니다. `package.json`의 `next`가 `latest`라서 버전이 바뀔 수 있습니다.
 
 ### UI

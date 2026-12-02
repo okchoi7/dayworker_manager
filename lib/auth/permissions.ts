@@ -26,3 +26,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
 export function getNavItemsForRole(role: Role): NavItem[] {
   return NAV_ITEMS.filter((item) => item.roles.includes(role));
 }
+
+/** 로그인 후 역할별 첫 화면 */
+export const ROLE_HOME: Record<Role, string> = {
+  banquet: "/events",
+  hr: "/payroll",
+  finance: "/payments",
+  admin: "/admin/users",
+};
+
+/** NAV_ITEMS 기준으로 해당 역할이 경로(하위 경로 포함)에 접근할 수 있는지 판단한다. */
+export function canAccess(role: Role, pathname: string): boolean {
+  const path = pathname.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  return NAV_ITEMS.some(
+    (item) =>
+      item.roles.includes(role) &&
+      (path === item.href || path.startsWith(`${item.href}/`)),
+  );
+}

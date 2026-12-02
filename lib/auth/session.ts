@@ -1,0 +1,43 @@
+import "server-only";
+import { cache } from "react";
+
+import { isRole, type Role } from "@/lib/domain/roles";
+import { createClient } from "@/lib/supabase/server";
+
+export type StaffSession = {
+  userId: string;
+  email: string | null;
+  /** JWT app_metadata.role. 없거나 유효하지 않으면 null */
+  role: Role | null;
+  name: string | null;
+  isActive: boolean;
+};
+
+/**
+ * 현재 직원 세션(요청 단위 캐시). 비로그인이면 null.
+ * 역할은 사용자가 수정할 수 없는 app_metadata.role에서만 읽는다.
+ */
+export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
+
+  const appRole = (claims.app_metadata as { role?: unknown } | undefined)?.role;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("is_active, name")
+    .eq("user_id", claims.sub)
+    .maybeSingle();
+
+  const row = profile as { is_active: boolean; name: string } | null;
+
+  return {
+    userId: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : null,
+    role: isRole(appRole) ? appRole : null,
+    name: row?.name ?? null,
+    isActive: row?.is_active === true,
+  };
+});

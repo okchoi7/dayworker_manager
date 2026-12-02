@@ -121,13 +121,16 @@
 
 **목표**: 직원이 로그인해 역할별 메뉴에 접근하고, 관리자가 계정과 기준 코드를 관리할 수 있다. 이후 모든 급여 계산의 기준 데이터가 여기서 확정된다.
 
-- **Task 005: 직원 로그인과 역할 기반 접근 제어** (F010, F011) [U-01 의존]
-  - [ ] 이메일/비밀번호 로그인, 실패 메시지, 로그아웃(기존 스타터 컴포넌트 활용, 회원가입 UI 제거)
-  - [ ] 로그인 후 역할별 첫 화면 리디렉션(연회: 행사 관리, 인사: 급여 계산, 재경: 지급 정보 조회, 관리자: 사용자 권한 관리)
-  - [ ] 서버 측 접근 가드(`requireRole`): `auth.getClaims()` 기반, 권한 없는 접근 시 403 안내
-  - [ ] 역할별 내비게이션 메뉴 노출(ADMIN은 전체), 비활성(`is_active=false`) 계정 차단
-  - [ ] Playwright MCP: 4개 역할 로그인 후 첫 화면, 타 역할 URL 직접 접근 차단, 비로그인 리디렉션 검증
-  - [ ] 완료 기준: 역할별 접근 매트릭스(PRD 3장)가 UI와 RLS 양쪽에서 일치
+- **Task 005: 직원 로그인과 역할 기반 접근 제어** ✅ (F010, F011) [U-01 의존]
+  - [x] 이메일/비밀번호 로그인, 실패 메시지, 로그아웃(기존 스타터 컴포넌트 활용, 회원가입 UI 제거)
+  - [x] 로그인 후 역할별 첫 화면 리디렉션(연회: 행사 관리, 인사: 급여 계산, 재경: 지급 정보 조회, 관리자: 사용자 권한 관리)
+  - [x] 서버 측 접근 가드(`requireRole`): `auth.getClaims()` 기반, 권한 없는 접근 시 403 안내
+  - [x] 역할별 내비게이션 메뉴 노출(ADMIN은 전체), 비활성(`is_active=false`) 계정 차단
+  - [x] Playwright MCP: 4개 역할 로그인 후 첫 화면, 타 역할 URL 직접 접근 차단, 비로그인 리디렉션 검증
+  - [x] 완료 기준: 역할별 접근 매트릭스(PRD 3장)가 UI와 RLS 양쪽에서 일치
+  - 변경 요약: `lib/auth/{session,guards}.ts`(`getStaffSession` React.cache, `requireRole`: 비로그인 `/auth/login`, 비활성/역할 없음 `/auth/signout` 경유 `/auth/login?error=inactive`, 역할 불일치 null 반환 후 `components/auth/forbidden.tsx` 렌더), `permissions.ts`에 `ROLE_HOME`/`canAccess` 추가(+Vitest 전 역할x전 경로), `app/auth/signout/route.ts`, 로그인 폼 한국어화(실패 메시지 통일, 가입 링크 제거, 성공 시 `/` 이동), `app/page.tsx`를 역할별 리디렉션으로 교체, `(staff)/layout.tsx`는 세션 기반 메뉴 필터와 이름/역할 표시(Suspense), 각 페이지에 `requireRole` 적용. 스타터 가입 라우트, `app/protected`, hero/tutorial/deploy-button/로고 컴포넌트 삭제. proxy는 변경 없음
+  - 검증: tsc, lint, build, vitest 통과. Playwright로 4개 역할 첫 화면/메뉴/타 역할 URL 403, 비로그인 리디렉션, 비활성 차단, 오류 메시지 확인 후 테스트 계정 전부 삭제
+  - 후속 확인: `.env.local`의 Supabase URL(rloxhm...)과 `.mcp.json`의 project_ref(dvnqzn...)가 서로 다른 프로젝트이므로 어느 쪽이 실제 대상인지 확인 필요(검증은 MCP 프로젝트에 환경변수 덮어쓰기로 수행). 권한 없음 화면은 HTTP 200으로 렌더됨(`forbidden()` 미사용). 첫 관리자 계정은 Task 006 전까지 수동 생성 필요(`app_metadata.role`+`profiles` 행)
 
 - **Task 006: 사용자 권한 관리 페이지** (F011, F014)
   - [ ] 사용자 목록(이름, 이메일, 역할, 상태), 역할별 접근 가능 프로그램 표시
