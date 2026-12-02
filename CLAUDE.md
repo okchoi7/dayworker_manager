@@ -13,9 +13,10 @@ npm run start     # 빌드 결과 실행
 npm run lint      # ESLint 전체 검사
 npx eslint <파일>  # 단일 파일 검사
 npx tsc --noEmit  # 타입 체크
+npm test          # Vitest 단위 테스트
 ```
 
-- 테스트 프레임워크와 테스트 코드는 없습니다.
+- 단위 테스트는 Vitest(`npm test`, `npm run test:watch`)이며 `*.test.ts`를 소스 옆에 둡니다. `server-only`는 테스트에서 빈 모듈로 대체됩니다(`vitest.config.mts`).
 - `typecheck`, `format:check`, `check-all` 스크립트는 `docs/guides/nextjs-16.md`에 나오지만 `package.json`에는 없습니다.
 
 ## 환경 변수

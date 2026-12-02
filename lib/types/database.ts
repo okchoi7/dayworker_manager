@@ -19,7 +19,7 @@ type Timestamps = "id" | "created_at" | "updated_at";
 type InsertOf<R extends Base> = Omit<R, Timestamps> & Partial<Pick<R, Timestamps>>;
 type UpdateOf<R extends Base> = Partial<R>;
 
-type Table<R extends Base> = { Row: R; Insert: InsertOf<R>; Update: UpdateOf<R> };
+type Table<R extends Base> = { Row: R; Insert: InsertOf<R>; Update: UpdateOf<R>; Relationships: [] };
 
 /** consents.item_results: 항목 키(가, 나, 다, 라 등) → 동의 여부 */
 export type ConsentItemResults = Record<string, boolean>;
@@ -159,6 +159,10 @@ export type Database = {
       audit_logs: Table<AuditLogRow>;
       message_logs: Table<MessageLogRow>;
     };
+    Views: Record<string, never>;
+    Functions: Record<string, never>;
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
   };
 };
 

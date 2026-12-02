@@ -103,13 +103,15 @@
   - 후속 제약(Task 010/011/019 구현 시 주의): `shifts`는 같은 상태 유지 UPDATE도 거부됨, 마감 취소는 admin JWT 클라이언트로만 가능하며 주차를 `draft`로 바꾼 뒤 `shifts`를 되돌려야 함, 사용자 역할은 `app_metadata.role`에 설정해야 함(Task 006)
   - 타입: `generate_typescript_types` 결과와 `lib/types/database.ts`의 컬럼명/널 여부 일치 확인. 수기 타입은 역할/상태 유니온을 유지하기 위해 교체하지 않음
 
-- **Task 004: 공통 보안 모듈 및 테스트 기반 구축** (F013, F014) [U-11 의존]
-  - [ ] AES-256-GCM 암호화/복호화 유틸(서버 전용), HMAC 해시 유틸(키 분리)
-  - [ ] 마스킹 유틸(주민번호 `000000-*******`, 계좌번호, 연락처)
-  - [ ] 복호화 진입점 함수: 호출 시 `audit_logs`에 기록(원문 미기록), 로그/에러에 개인정보 출력 금지
-  - [ ] 감사 로그 기록 헬퍼(`logAudit`)와 service role 클라이언트(서버 전용) 분리
-  - [ ] 순수 함수 단위 테스트용 러너(예: Vitest) 도입 여부 결정 및 설정(급여 계산, 암호화, 주민번호 검증에 사용)
-  - [ ] 완료 기준: 암호화 라운드트립, 변조 탐지, 해시 동일성 테스트 통과
+- **Task 004: 공통 보안 모듈 및 테스트 기반 구축** ✅ (F013, F014) [U-11 의존]
+  - [x] AES-256-GCM 암호화/복호화 유틸(서버 전용), HMAC 해시 유틸(키 분리)
+  - [x] 마스킹 유틸(주민번호 `000000-*******`, 계좌번호, 연락처)
+  - [x] 복호화 진입점 함수: 호출 시 `audit_logs`에 기록(원문 미기록), 로그/에러에 개인정보 출력 금지
+  - [x] 감사 로그 기록 헬퍼(`logAudit`)와 service role 클라이언트(서버 전용) 분리
+  - [x] 순수 함수 단위 테스트용 러너(예: Vitest) 도입 여부 결정 및 설정(급여 계산, 암호화, 주민번호 검증에 사용)
+  - [x] 완료 기준: 암호화 라운드트립, 변조 탐지, 해시 동일성 테스트 통과
+  - 변경 요약: `lib/security/{keys,crypto,hash,rrn,mask,decrypt}.ts`(AES-256-GCM `v1:iv:tag:ct`+용도별 AAD, HMAC 키 분리·동일 키 거부, 주민번호 체크섬 `RRN_STRICT_CHECKSUM`), `lib/supabase/service.ts`, `lib/audit/log.ts`(meta 민감 키 차단), `lib/domain/audit.ts`, Vitest 도입(`npm test`, 20건). 복호화 진입점은 감사 로그 실패 시 복호화하지 않음(fail-closed). `Database` 타입에 `Relationships/Views/Functions` 추가. 주민번호 Zod 스키마에 체크섬 연결
+  - 후속 확인: `.env.local`에 키 3종 입력 필요, 클라이언트에서 `lib/security/*` import 시 빌드 실패하는지는 Task 011에서 확인
 
 **Phase 1 완료 기준**: 전체 라우트/레이아웃/타입/스키마/RLS/보안 유틸이 갖춰지고 빌드, 타입 체크, 린트가 통과한다.
 
