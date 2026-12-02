@@ -89,14 +89,19 @@
   - [x] 완료 기준: 타입 파일만으로 모든 페이지 골격이 타입 에러 없이 컴파일
   - 변경 요약: `lib/domain/{roles,status,index}.ts`(역할/프로그램 ID/상태 상수, 행사 상태 전환표), `lib/types/database.ts`(17개 테이블 Row/Insert/Update 수기 타입), `lib/validation/{worker-input,consent,shift-hours,payroll-edit}.ts`(Zod v4), `lib/actions/result.ts`(`ActionResult`, `ok`/`fail`). `permissions.ts`는 `Role`을 domain에서 가져오도록 변경하고 코드 관리 프로그램 ID를 001로 정정. shift 상태명은 `calculated`로 통일(PRD 7장의 `paid_calc` 대신)
 
-- **Task 003: 데이터베이스 스키마, RLS, 시드 마이그레이션** (F010~F013) [U-01, U-09, U-11 의존]
-  - [ ] PRD 9장 전체 테이블 마이그레이션(profiles, wage_rates, insurance_rates, banks, public_holidays, events, workers, consent_templates, consents, contract_templates, contracts, shifts, payroll_weeks, payroll_items, audit_logs, message_logs, app_settings)
-  - [ ] 모든 테이블 RLS 활성화, 직원 역할 판별은 JWT `app_metadata.role`(Auth 훅 또는 관리자 전용 변경) 사용
-  - [ ] 역할별 정책: 재경은 `closed` 주차 지급 정보만 조회, 마감된 `payroll_items` UPDATE 금지, 마감 취소는 admin만
-  - [ ] 비공개 Storage 버킷(서명 이미지, 계약서 PDF) 및 접근 정책
-  - [ ] 시드: 시급 10,900원, 고용보험 0.9%, 주요 은행, 동의서/계약서 템플릿 v1(placeholder)
-  - [ ] `get_advisors`로 보안/성능 점검, 권한 매핑 상수는 U-01 가정대로 `lib/auth/permissions.ts`에 구현
-  - [ ] 완료 기준: 역할별 계정으로 허용/차단 쿼리 검증 통과, advisor 경고 없음
+- **Task 003: 데이터베이스 스키마, RLS, 시드 마이그레이션** ✅ (F010~F013) [U-01, U-09, U-11 의존]
+  - [x] PRD 9장 전체 테이블 마이그레이션(profiles, wage_rates, insurance_rates, banks, public_holidays, events, workers, consent_templates, consents, contract_templates, contracts, shifts, payroll_weeks, payroll_items, audit_logs, message_logs, app_settings)
+  - [x] 모든 테이블 RLS 활성화, 직원 역할 판별은 JWT `app_metadata.role`(Auth 훅 또는 관리자 전용 변경) 사용
+  - [x] 역할별 정책: 재경은 `closed` 주차 지급 정보만 조회, 마감된 `payroll_items` UPDATE 금지, 마감 취소는 admin만
+  - [x] 비공개 Storage 버킷(서명 이미지, 계약서 PDF) 및 접근 정책
+  - [x] 시드: 시급 10,900원, 고용보험 0.9%, 주요 은행, 동의서/계약서 템플릿 v1(placeholder)
+  - [x] `get_advisors`로 보안/성능 점검, 권한 매핑 상수는 U-01 가정대로 `lib/auth/permissions.ts`에 구현
+  - [x] 완료 기준: 역할별 계정으로 허용/차단 쿼리 검증 통과(약 330건), advisor 경고는 아래 의도된 항목만 남음
+  - 변경 요약: `supabase/migrations/20260101000000~000400`(schema, rls_helpers, rls_policies, payroll_guards, storage_seed) 원격 적용. 17개 테이블, 정책 58개, `public.app_role()/has_role()`(is_active 반영), 마감 불변성 트리거(`private` 스키마 헬퍼 포함), 비공개 버킷 `signatures`/`contract-pdfs`, 시드(시급 10,900/요율 0.9%/은행 22개/동의서·계약서 v1/app_settings). `workers`의 `rrn_enc`/`account_enc`/`rrn_hash`는 직원 역할에 컬럼 권한 없음(서버 전용 복호화)
+  - 남은 advisor 항목(의도된 설계): `has_role` authenticated 실행 권한, `multiple_permissive_policies` 4건, 미사용 인덱스(신규 DB)
+  - 후속 확인: Supabase 대시보드에서 유출 비밀번호 보호 활성화(플랜 조건 확인), Exposed schemas에 `private` 미포함 확인, 운영 전 은행 코드 대조와 `app_settings` 사업주 정보 입력(U-09), 동의서/계약서 실제 문구 교체(U-11)
+  - 후속 제약(Task 010/011/019 구현 시 주의): `shifts`는 같은 상태 유지 UPDATE도 거부됨, 마감 취소는 admin JWT 클라이언트로만 가능하며 주차를 `draft`로 바꾼 뒤 `shifts`를 되돌려야 함, 사용자 역할은 `app_metadata.role`에 설정해야 함(Task 006)
+  - 타입: `generate_typescript_types` 결과와 `lib/types/database.ts`의 컬럼명/널 여부 일치 확인. 수기 타입은 역할/상태 유니온을 유지하기 위해 교체하지 않음
 
 - **Task 004: 공통 보안 모듈 및 테스트 기반 구축** (F013, F014) [U-11 의존]
   - [ ] AES-256-GCM 암호화/복호화 유틸(서버 전용), HMAC 해시 유틸(키 분리)
