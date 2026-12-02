@@ -81,12 +81,13 @@
   - 변경 요약: `.env.example`(서버 전용 키 3종 포함) 추가, RHF/Zod/@hookform/resolvers/signature_pad/qrcode/exceljs 설치, `lib/auth/permissions.ts`(역할-메뉴 상수), `components/staff/sidebar-nav.tsx`, 직원/근로자 레이아웃과 빈 라우트 13개, proxy에 `/w`, `/w/*` 공개 추가(`/work-hours`가 열리지 않도록 정확 매칭). 직원 내비는 아직 역할 필터 없이 전체 노출(Task 005에서 적용)
   - 후속 확인: `.env.local`에 `SUPABASE_SERVICE_ROLE_KEY`, `PII_ENCRYPTION_KEY`, `RRN_HMAC_KEY` 값 입력 필요(Task 004 전까지)
 
-- **Task 002: 타입 정의 및 도메인 상수 설계**
-  - [ ] 역할(`admin/banquet/hr/finance`), 프로그램 ID(000~006), 상태 enum(events, shifts, payroll_weeks, message_logs) 타입/상수
-  - [ ] PRD 9장 기반 테이블 Row/Insert 타입, Supabase 생성 타입(`generate_typescript_types`) 연동 준비
-  - [ ] Zod 스키마 초안(근로자 입력, 동의, 근무시간, 급여 수정)
-  - [ ] 공통 Server Action 응답 타입(`ActionResult<T>`)과 에러 코드 정의
-  - [ ] 완료 기준: 타입 파일만으로 모든 페이지 골격이 타입 에러 없이 컴파일
+- **Task 002: 타입 정의 및 도메인 상수 설계** ✅
+  - [x] 역할(`admin/banquet/hr/finance`), 프로그램 ID(000~006), 상태 enum(events, shifts, payroll_weeks, message_logs) 타입/상수
+  - [x] PRD 9장 기반 테이블 Row/Insert 타입, Supabase 생성 타입(`generate_typescript_types`) 연동 준비
+  - [x] Zod 스키마 초안(근로자 입력, 동의, 근무시간, 급여 수정)
+  - [x] 공통 Server Action 응답 타입(`ActionResult<T>`)과 에러 코드 정의
+  - [x] 완료 기준: 타입 파일만으로 모든 페이지 골격이 타입 에러 없이 컴파일
+  - 변경 요약: `lib/domain/{roles,status,index}.ts`(역할/프로그램 ID/상태 상수, 행사 상태 전환표), `lib/types/database.ts`(17개 테이블 Row/Insert/Update 수기 타입), `lib/validation/{worker-input,consent,shift-hours,payroll-edit}.ts`(Zod v4), `lib/actions/result.ts`(`ActionResult`, `ok`/`fail`). `permissions.ts`는 `Role`을 domain에서 가져오도록 변경하고 코드 관리 프로그램 ID를 001로 정정. shift 상태명은 `calculated`로 통일(PRD 7장의 `paid_calc` 대신)
 
 - **Task 003: 데이터베이스 스키마, RLS, 시드 마이그레이션** (F010~F013) [U-01, U-09, U-11 의존]
   - [ ] PRD 9장 전체 테이블 마이그레이션(profiles, wage_rates, insurance_rates, banks, public_holidays, events, workers, consent_templates, consents, contract_templates, contracts, shifts, payroll_weeks, payroll_items, audit_logs, message_logs, app_settings)
