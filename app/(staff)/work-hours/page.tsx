@@ -83,12 +83,15 @@ export default async function Page({
           {result.rows.length === 0 ? (
             <p className={note}>제출한 근무자가 없습니다.</p>
           ) : (
-            <HoursTable
-              // 조회 대상이 바뀌면 입력 상태를 새로 만든다.
-              key={byWeek ? `week:${byWeek.week.start}` : `event:${byEvent?.event.id}`}
-              rows={result.rows}
-              showEvent={Boolean(byWeek)}
-            />
+            <>
+              <p className={note}>실근무 시간이 신청 시간과 달라도 계약서는 다시 작성하지 않습니다.</p>
+              <HoursTable
+                // 조회 대상이 바뀌면 입력 상태를 새로 만든다.
+                key={byWeek ? `week:${byWeek.week.start}` : `event:${byEvent?.event.id}`}
+                rows={result.rows}
+                showEvent={Boolean(byWeek)}
+              />
+            </>
           )}
         </section>
       )}

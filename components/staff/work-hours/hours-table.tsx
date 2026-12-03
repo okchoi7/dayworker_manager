@@ -20,6 +20,7 @@ import {
   type Draft,
 } from "@/lib/work-hours/draft";
 import type { ReadOnlyReason, WorkHoursRow } from "@/lib/work-hours/queries";
+import { ContractDialog } from "./contract-dialog";
 import { TimeSelect } from "./time-select";
 
 const READ_ONLY_LABELS: Record<ReadOnlyReason, string> = {
@@ -159,6 +160,7 @@ export function HoursTable({
     "휴게(분)",
     "근무시간",
     "상태",
+    "계약서",
   ];
 
   return (
@@ -314,6 +316,9 @@ export function HoursTable({
                       )}
                       {changed && <span className="text-muted-foreground">저장 전</span>}
                     </div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <ContractDialog shiftId={row.id} label={label} />
                   </td>
                 </tr>
               );

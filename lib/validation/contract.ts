@@ -10,3 +10,6 @@ export const contractSubmitSchema = z.object({
   signature: signatureField,
 });
 export type ContractSubmit = z.infer<typeof contractSubmitSchema>;
+
+/** 직원의 계약서 열람 */
+export const contractViewSchema = z.object({ shiftId: z.uuid() });
