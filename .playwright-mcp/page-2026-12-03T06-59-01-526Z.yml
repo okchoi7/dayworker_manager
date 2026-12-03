@@ -1,0 +1,19 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e22]:
+    - banner [ref=e23]:
+      - link "연회장 일용직 관리" [ref=e24] [cursor=pointer]:
+        - /url: /
+      - generic [ref=e25]:
+        - generic [ref=e26]: T018 finance재경 담당자
+        - button "로그아웃" [ref=e27]
+        - button [ref=e28]
+    - generic [ref=e29]:
+      - complementary [ref=e30]:
+        - navigation "주 메뉴" [ref=e31]:
+          - link "지급 정보 조회" [ref=e32] [cursor=pointer]:
+            - /url: /payments
+          - link "급여명세서 발송" [ref=e33] [cursor=pointer]:
+            - /url: /statements
+      - main [ref=e34]:
+        - heading "지급 정보 조회" [level=1] [ref=e35]
+  - alert [ref=e21]

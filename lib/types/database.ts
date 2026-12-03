@@ -227,6 +227,31 @@ export type Database = {
         };
         Returns: number;
       };
+      save_payroll_calculation: {
+        Args: {
+          p_week_start: string;
+          p_shifts: { shift_id: string; updated_at: string }[];
+          p_items: {
+            worker_id: string;
+            day_hours: number;
+            night_hours: number;
+            overtime_hours: number;
+            holiday_hours: number;
+            base_pay: number;
+            weekly_holiday_pay: number;
+            night_pay: number;
+            overtime_pay: number;
+            holiday_pay: number;
+            gross_pay: number;
+            employment_insurance: number;
+            applied_wage: number;
+            applied_ins_rate: number;
+          }[];
+          /** 없으면 수기 수정 건이 있을 때 PAYROLL_MANUAL_ITEMS */
+          p_manual_mode?: "keep" | "overwrite" | null;
+        };
+        Returns: { saved: number; kept: number };
+      };
       hit_submit_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number };
         Returns: boolean;

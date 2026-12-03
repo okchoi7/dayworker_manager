@@ -1,0 +1,159 @@
+- generic [ref=f4e1]:
+  - generic [aria-hidden] [ref=f4e2]:
+    - banner [ref=f4e5]:
+      - link [ref=f4e6] [cursor=pointer]:
+        - /url: /
+        - text: 연회장 일용직 관리
+      - generic [ref=f4e7]:
+        - generic [ref=f4e8]: T018 hr인사 담당자
+        - button [ref=f4e9]: 로그아웃
+        - button [ref=f4e10]
+    - generic [ref=f4e11]:
+      - complementary [ref=f4e12]:
+        - navigation [ref=f4e13]:
+          - link [ref=f4e14] [cursor=pointer]:
+            - /url: /payroll
+            - text: 급여 계산
+          - link [ref=f4e15] [cursor=pointer]:
+            - /url: /statements
+            - text: 급여명세서 발송
+      - main [ref=f4e16]:
+        - generic [ref=f4e17]:
+          - heading [level=1] [ref=f4e18]: 급여 계산
+          - generic [ref=f4e19]:
+            - generic [ref=f4e20]:
+              - generic [ref=f4e21]: 근무주간(날짜 선택)
+              - textbox [ref=f4e22]: 2026-11-09
+            - button [ref=f4e23]: 주간 조회
+          - generic [ref=f4e24]:
+            - generic [ref=f4e25]:
+              - heading [level=2] [ref=f4e26]:
+                - text: 11월 2주차
+                - generic [ref=f4e27]: 2026-11-09 ~ 2026-11-15
+              - generic [ref=f4e28]: 작성중
+            - alert [ref=f4e29]:
+              - paragraph [ref=f4e30]: 근무시간을 입력하지 않은 근로자가 있습니다 (1건)
+              - list [ref=f4e31]:
+                - listitem [ref=f4e32]: 2026-11-10 T018근로자3 010-****-1803
+              - paragraph [ref=f4e33]: 연회 담당자가 근무시간을 입력해야 급여에 반영됩니다.
+            - alert [ref=f4e34]: "근무시간이 겹치는 근로자가 있습니다: T018근로자4. 겹친 시간도 합산해 계산하므로 근무시간을 확인해 주세요."
+            - paragraph [ref=f4e35]: 계산한 뒤 근무시간이나 기준값이 달라진 근로자가 2명 있습니다. 급여를 다시 계산해 주세요.
+            - generic [ref=f4e36]:
+              - generic [ref=f4e37]:
+                - button [ref=f4e38]: 급여 재계산
+                - generic [ref=f4e39]: 근무시간 미입력 1건은 계산에서 제외됩니다.
+              - table [ref=f4e41]:
+                - caption [ref=f4e42]: 근로자별 근무시간과 급여
+                - rowgroup [ref=f4e43]:
+                  - row [ref=f4e44]:
+                    - columnheader [ref=f4e45]: 근로자
+                    - columnheader [ref=f4e46]: 상태
+                    - columnheader [ref=f4e47]: 일반(h)
+                    - columnheader [ref=f4e48]: 야간(h)
+                    - columnheader [ref=f4e49]: 연장(h)
+                    - columnheader [ref=f4e50]: 휴일(h)
+                    - columnheader [ref=f4e51]: 기본급
+                    - columnheader [ref=f4e52]: 주휴수당
+                    - columnheader [ref=f4e53]: 야간수당
+                    - columnheader [ref=f4e54]: 연장수당
+                    - columnheader [ref=f4e55]: 휴일수당
+                    - columnheader [ref=f4e56]: 총급여
+                    - columnheader [ref=f4e57]: 고용보험
+                    - columnheader [ref=f4e58]: 예수금
+                    - columnheader [ref=f4e59]: 차인지급액
+                    - columnheader [ref=f4e60]: 수정
+                - rowgroup [ref=f4e61]:
+                  - row [ref=f4e62]:
+                    - rowheader [ref=f4e63]:
+                      - text: T018근로자1
+                      - generic [ref=f4e64]: 010-****-1801
+                    - cell [ref=f4e65]:
+                      - generic [ref=f4e66]:
+                        - generic [ref=f4e67]: 재계산 필요
+                        - generic [ref=f4e68]: 자동 계산 총급여 258,330원
+                    - cell [ref=f4e69]: "16"
+                    - cell [ref=f4e70]: "0"
+                    - cell [ref=f4e71]: "2"
+                    - cell [ref=f4e72]: "0"
+                    - cell [ref=f4e73]: 174,400
+                    - cell [ref=f4e74]: 34,880
+                    - cell [ref=f4e75]: "0"
+                    - cell [ref=f4e76]: 32,700
+                    - cell [ref=f4e77]: "0"
+                    - cell [ref=f4e78]: 241,980
+                    - cell [ref=f4e79]: 2,177
+                    - cell [ref=f4e80]: 5,000
+                    - cell [ref=f4e81]: 234,803
+                    - cell [ref=f4e82]:
+                      - button [ref=f4e83]: 수정
+                  - row [ref=f4e84]:
+                    - rowheader [ref=f4e85]:
+                      - text: T018근로자2
+                      - generic [ref=f4e86]: 010-****-1802
+                    - cell [ref=f4e87]:
+                      - generic [ref=f4e88]:
+                        - generic [ref=f4e89]: 수기 수정
+                        - generic [ref=f4e90]: 근무 정보 변경됨
+                        - generic [ref=f4e91]: 자동 계산 총급여 122,625원
+                    - cell [ref=f4e92]: "7.5"
+                    - cell [ref=f4e93]: "4"
+                    - cell [ref=f4e94]: "0"
+                    - cell [ref=f4e95]: "0"
+                    - cell [ref=f4e96]: 81,750
+                    - cell [ref=f4e97]: "0"
+                    - cell [ref=f4e98]: 30,000
+                    - cell [ref=f4e99]: "0"
+                    - cell [ref=f4e100]: "0"
+                    - cell [ref=f4e101]: 111,750
+                    - cell [ref=f4e102]: 1,005
+                    - cell [ref=f4e103]: "0"
+                    - cell [ref=f4e104]: 110,745
+                    - cell [ref=f4e105]:
+                      - button [ref=f4e106]: 수정
+                  - row [ref=f4e107]:
+                    - rowheader [ref=f4e108]:
+                      - text: T018근로자4
+                      - generic [ref=f4e109]: 010-****-1804
+                    - cell [ref=f4e110]:
+                      - generic [ref=f4e111]:
+                        - generic [ref=f4e112]: 계산됨
+                        - generic [ref=f4e113]: 근무시간 겹침
+                    - cell [ref=f4e114]: "8"
+                    - cell [ref=f4e115]: "0"
+                    - cell [ref=f4e116]: "0"
+                    - cell [ref=f4e117]: "0"
+                    - cell [ref=f4e118]: 87,200
+                    - cell [ref=f4e119]: "0"
+                    - cell [ref=f4e120]: "0"
+                    - cell [ref=f4e121]: "0"
+                    - cell [ref=f4e122]: "0"
+                    - cell [ref=f4e123]: 87,200
+                    - cell [ref=f4e124]: "784"
+                    - cell [ref=f4e125]: "0"
+                    - cell [ref=f4e126]: 86,416
+                    - cell [ref=f4e127]:
+                      - button [ref=f4e128]: 수정
+                - rowgroup [ref=f4e129]:
+                  - row [ref=f4e130]:
+                    - rowheader [ref=f4e131]: 저장된 합계 3명
+                    - cell [ref=f4e132]
+                    - cell [ref=f4e133]: 343,350
+                    - cell [ref=f4e134]: 34,880
+                    - cell [ref=f4e135]: 30,000
+                    - cell [ref=f4e136]: 32,700
+                    - cell [ref=f4e137]: "0"
+                    - cell [ref=f4e138]: 440,930
+                    - cell [ref=f4e139]: 3,966
+                    - cell [ref=f4e140]: 5,000
+                    - cell [ref=f4e141]: 431,964
+                    - cell [ref=f4e142]
+  - alert [ref=f4e4]
+  - dialog "수기 수정 항목이 있습니다" [ref=f4e146]:
+    - generic [ref=f4e147]:
+      - heading "수기 수정 항목이 있습니다" [level=2] [ref=f4e148]
+      - paragraph [ref=f4e149]: 1명의 급여 항목을 직접 수정했습니다. 재계산할 때 수정한 값을 어떻게 처리할까요? 예수금은 어느 쪽을 골라도 유지합니다.
+    - generic [ref=f4e150]:
+      - button "취소" [active] [ref=f4e151]
+      - button "자동 계산값으로 덮어쓰기" [ref=f4e152]
+      - button "수정한 값 유지" [ref=f4e153]
+    - button "닫기" [ref=f4e154]

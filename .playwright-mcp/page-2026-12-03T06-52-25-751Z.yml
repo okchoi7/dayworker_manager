@@ -1,0 +1,115 @@
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e2]:
+    - banner [ref=f1e3]:
+      - link "연회장 일용직 관리" [ref=f1e757] [cursor=pointer]:
+        - /url: /
+      - generic [ref=f1e5]:
+        - generic [ref=f1e6]: T018 인사인사 담당자
+        - button "로그아웃" [ref=f1e758]
+        - button [ref=f1e99]
+    - generic [ref=f1e8]:
+      - complementary [ref=f1e9]:
+        - navigation "주 메뉴" [ref=f1e759]:
+          - link "급여 계산" [ref=f1e760] [cursor=pointer]:
+            - /url: /payroll
+          - link "급여명세서 발송" [ref=f1e761] [cursor=pointer]:
+            - /url: /statements
+      - main [ref=f1e13]:
+        - generic [ref=f1e14]:
+          - heading "급여 계산" [level=1] [ref=f1e762]
+          - generic [ref=f1e16]:
+            - generic [ref=f1e17]:
+              - generic [ref=f1e18]: 근무주간(날짜 선택)
+              - textbox "근무주간(날짜 선택)" [ref=f1e763]: 2026-11-12
+            - button "주간 조회" [ref=f1e764]
+          - generic [ref=f1e21]:
+            - generic [ref=f1e22]:
+              - heading "11월 2주차2026-11-09 ~ 2026-11-15" [level=2] [ref=f1e765]:
+                - text: 11월 2주차
+                - generic [ref=f1e24]: 2026-11-09 ~ 2026-11-15
+              - generic [ref=f1e25]: 작성중
+            - alert [ref=f1e26]:
+              - paragraph [ref=f1e27]: 근무시간을 입력하지 않은 근로자가 있습니다 (1건)
+              - list [ref=f1e28]:
+                - listitem [ref=f1e29]: 2026-11-10 T018근로자3 010-****-1803
+              - paragraph [ref=f1e30]: 연회 담당자가 근무시간을 입력해야 급여에 반영됩니다.
+            - generic [ref=f1e31]:
+              - generic [ref=f1e32]:
+                - button "급여 재계산" [ref=f1e766]
+                - generic [ref=f1e34]: 근무시간 미입력 1건은 계산에서 제외됩니다.
+                - status [ref=f1e767]: 2명의 급여를 계산해 저장했습니다.
+              - table "근로자별 근무시간과 급여" [ref=f1e768]:
+                - caption [ref=f1e37]: 근로자별 근무시간과 급여
+                - rowgroup [ref=f1e38]:
+                  - row [ref=f1e769]:
+                    - columnheader "근로자" [ref=f1e770]
+                    - columnheader "상태" [ref=f1e771]
+                    - columnheader "일반(h)" [ref=f1e772]
+                    - columnheader "야간(h)" [ref=f1e773]
+                    - columnheader "연장(h)" [ref=f1e774]
+                    - columnheader "휴일(h)" [ref=f1e775]
+                    - columnheader "기본급" [ref=f1e776]
+                    - columnheader "주휴수당" [ref=f1e777]
+                    - columnheader "야간수당" [ref=f1e778]
+                    - columnheader "연장수당" [ref=f1e779]
+                    - columnheader "휴일수당" [ref=f1e780]
+                    - columnheader "총급여" [ref=f1e781]
+                    - columnheader "고용보험" [ref=f1e782]
+                    - columnheader "예수금" [ref=f1e783]
+                    - columnheader "차인지급액" [ref=f1e784]
+                    - columnheader "수정" [ref=f1e785]
+                - rowgroup [ref=f1e56]:
+                  - row [ref=f1e786]:
+                    - rowheader "T018근로자1 010-****-1801" [ref=f1e787]:
+                      - text: T018근로자1
+                      - generic [ref=f1e59]: 010-****-1801
+                    - cell "계산됨" [ref=f1e788]
+                    - cell "16" [ref=f1e789]
+                    - cell "0" [ref=f1e790]
+                    - cell "2" [ref=f1e791]
+                    - cell "0" [ref=f1e792]
+                    - cell "174,400" [ref=f1e793]
+                    - cell "34,880" [ref=f1e794]
+                    - cell "0" [ref=f1e795]
+                    - cell "32,700" [ref=f1e796]
+                    - cell "0" [ref=f1e797]
+                    - cell "241,980" [ref=f1e798]
+                    - cell "2,177" [ref=f1e799]
+                    - cell "5,000" [ref=f1e800]
+                    - cell "234,803" [ref=f1e801]
+                    - cell [ref=f1e802]:
+                      - button "T018근로자1 010-****-1801 급여 수정" [ref=f1e803]: 수정
+                  - row [ref=f1e804]:
+                    - rowheader "T018근로자2 010-****-1802" [ref=f1e805]:
+                      - text: T018근로자2
+                      - generic [ref=f1e79]: 010-****-1802
+                    - cell "계산됨" [ref=f1e806]
+                    - cell "7.5" [ref=f1e807]
+                    - cell "4" [ref=f1e808]
+                    - cell "0" [ref=f1e809]
+                    - cell "0" [ref=f1e810]
+                    - cell "81,750" [ref=f1e811]
+                    - cell "0" [ref=f1e812]
+                    - cell "21,800" [ref=f1e813]
+                    - cell "0" [ref=f1e814]
+                    - cell "0" [ref=f1e815]
+                    - cell "103,550" [ref=f1e816]
+                    - cell "931" [ref=f1e817]
+                    - cell "0" [ref=f1e818]
+                    - cell "102,619" [ref=f1e819]
+                    - cell [ref=f1e820]:
+                      - button "T018근로자2 010-****-1802 급여 수정" [ref=f1e821]: 수정
+                - rowgroup [ref=f1e110]:
+                  - row [ref=f1e822]:
+                    - rowheader "저장된 합계 2명" [ref=f1e823]
+                    - cell "256,150" [ref=f1e824]
+                    - cell "34,880" [ref=f1e825]
+                    - cell "21,800" [ref=f1e826]
+                    - cell "32,700" [ref=f1e827]
+                    - cell "0" [ref=f1e828]
+                    - cell "345,530" [ref=f1e829]
+                    - cell "3,108" [ref=f1e830]
+                    - cell "5,000" [ref=f1e831]
+                    - cell "337,422" [ref=f1e832]
+                    - cell [ref=f1e122]
+  - alert [ref=f1e98]

@@ -1,0 +1,68 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e22]:
+    - banner [ref=e23]:
+      - link "연회장 일용직 관리" [ref=e24] [cursor=pointer]:
+        - /url: /
+      - generic [ref=e25]:
+        - generic [ref=e26]: T018 banquet연회 담당자
+        - button "로그아웃" [ref=e27]
+        - button [ref=e28]
+    - generic [ref=e29]:
+      - complementary [ref=e30]:
+        - navigation "주 메뉴" [ref=e31]:
+          - link "행사 관리" [ref=e32] [cursor=pointer]:
+            - /url: /events
+          - link "근무시간 입력" [ref=e33] [cursor=pointer]:
+            - /url: /work-hours
+      - main [ref=e34]:
+        - generic [ref=e35]:
+          - generic [ref=e36]:
+            - heading "행사 관리" [level=1] [ref=e37]
+            - link "행사 등록" [ref=e38] [cursor=pointer]:
+              - /url: /events/new
+          - table "행사 목록" [ref=e40]:
+            - caption [ref=e41]: 행사 목록
+            - rowgroup [ref=e42]:
+              - row [ref=e43]:
+                - columnheader "행사일" [ref=e44]
+                - columnheader "행사명" [ref=e45]
+                - columnheader "상태" [ref=e46]
+                - columnheader "제출 인원" [ref=e47]
+                - columnheader "예상 인원" [ref=e48]
+                - columnheader "관리" [ref=e49]
+            - rowgroup [ref=e50]:
+              - row [ref=e51]:
+                - cell "2026-11-11" [ref=e52]
+                - rowheader "T018 행사2" [ref=e53]:
+                  - link "T018 행사2" [ref=e54] [cursor=pointer]:
+                    - /url: /work-hours?event=00000000-0000-4000-8000-0000000018e2
+                - cell "종료" [ref=e55]
+                - cell "2명" [ref=e57]
+                - cell "-" [ref=e58]
+                - cell [ref=e59]:
+                  - generic [ref=e60]:
+                    - button "T018 행사2 재오픈" [ref=e62]: 재오픈
+                    - link "T018 행사2 QR" [ref=e63] [cursor=pointer]:
+                      - /url: /events/00000000-0000-4000-8000-0000000018e2/qr
+                      - text: QR
+                    - link "T018 행사2 수정" [ref=e64] [cursor=pointer]:
+                      - /url: /events/00000000-0000-4000-8000-0000000018e2/edit
+                      - text: 수정
+              - row [ref=e65]:
+                - cell "2026-11-10" [ref=e66]
+                - rowheader "T018 행사1" [ref=e67]:
+                  - link "T018 행사1" [ref=e68] [cursor=pointer]:
+                    - /url: /work-hours?event=00000000-0000-4000-8000-0000000018e1
+                - cell "종료" [ref=e69]
+                - cell "4명" [ref=e71]
+                - cell "-" [ref=e72]
+                - cell [ref=e73]:
+                  - generic [ref=e74]:
+                    - button "T018 행사1 재오픈" [ref=e76]: 재오픈
+                    - link "T018 행사1 QR" [ref=e77] [cursor=pointer]:
+                      - /url: /events/00000000-0000-4000-8000-0000000018e1/qr
+                      - text: QR
+                    - link "T018 행사1 수정" [ref=e78] [cursor=pointer]:
+                      - /url: /events/00000000-0000-4000-8000-0000000018e1/edit
+                      - text: 수정
+  - alert [ref=e21]
