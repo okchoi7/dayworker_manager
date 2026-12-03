@@ -22,6 +22,8 @@ import {
 } from "@/lib/submission/rate-limit";
 import {
   advanceSubmitSession,
+  completeSubmitSession,
+  endSubmitSession,
   issueSubmitSession,
   readSubmitState,
   requireSubmitSession,
@@ -173,13 +175,35 @@ export async function submitContract(token: string, input: unknown): Promise<Act
       shiftId: access.shiftId,
       input: parsed.data,
     });
-    // 보존된 서명 폼이 뒤로 가기에 다시 나오지 않게 클라이언트의 화면 캐시를 갱신한다.
-    if (saved.ok) refresh();
+    if (saved.ok) {
+      await completeSubmitSession(token);
+      // 보존된 서명 폼이 뒤로 가기에 다시 나오지 않게 클라이언트의 화면 캐시를 갱신한다.
+      refresh();
+    }
     return saved;
   } catch (error) {
     unstable_rethrow(error); // 단계 redirect 는 그대로 통과시킨다.
     logError("계약 서명 제출 실패", error);
     return fail("INTERNAL", "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  }
+}
+
+/**
+ * 완료 화면의 '확인 완료'. 제출을 마친 세션만 지운다. 그사이 같은 휴대폰에서 새 신청을 시작했다면
+ * requireSubmitSession 이 그 단계로 redirect 하므로 새 세션은 남는다.
+ */
+export async function finishSubmission(token: string): Promise<ActionResult> {
+  try {
+    if (typeof token !== "string") return fail("INVALID_STATE", WORKER_NOTICES.expired);
+
+    const access = await requireSubmitSession(token, "done");
+    // 확인할 수 없는 세션은 이미 끝난 것으로 본다.
+    if (access.ok) await endSubmitSession(token);
+    return ok();
+  } catch (error) {
+    unstable_rethrow(error); // 단계 redirect 는 그대로 통과시킨다.
+    logError("제출 세션 종료 실패", error);
+    return fail("INTERNAL", "처리하지 못했습니다. 잠시 후 다시 눌러 주세요.");
   }
 }
 

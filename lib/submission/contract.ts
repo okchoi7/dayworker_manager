@@ -13,7 +13,7 @@ import { buildContractValues, hashContractBody, renderContractBody } from "./con
 import { decodeSignature } from "./signature";
 import { removeSignature, removeUnreferenced, SIGNATURE_BUCKET } from "./signature-storage";
 
-// 계약서 생성과 서명 저장. 본문은 항상 서버가 DB 값으로 만들고, 저장은 sign_contract 가 한 트랜잭션으로
+// 계약서 생성, 서명 저장, 서명한 계약서 조회. 본문은 항상 서버가 DB 값으로 만들고, 저장은 sign_contract 가 한 트랜잭션으로
 // 처리한다(20260101001300_contract_sign.sql). 본문, 이름, 서명은 로그에 남기지 않는다.
 // 계약서에는 주민번호와 계좌번호를 넣지 않으므로 복호화하지 않는다.
 
@@ -170,6 +170,48 @@ export async function saveContract(params: {
 
   if (data === "exists") await removeSignature(client, path);
   return ok();
+}
+
+export type SignedContract = {
+  body: string;
+  /** timestamptz 문자열 */
+  signedAt: string;
+  /** 서명 이미지. 따로 접근할 수 있는 주소를 만들지 않도록 data URL 로 넘긴다. */
+  signatureDataUrl: string;
+};
+
+const SIGNED_LOAD_FAILED = "계약서를 조회하지 못했습니다.";
+
+/**
+ * 서명한 계약서. eventId 와 shiftId 는 서명된 제출 세션에서 온 값이어야 한다.
+ * 이 행사의 근무 건이 아니거나 계약이 없으면 null. 조회 실패나 해시 불일치는 throw.
+ */
+export async function readSignedContract(params: {
+  eventId: string;
+  shiftId: string;
+}): Promise<SignedContract | null> {
+  const { eventId, shiftId } = params;
+  const client = createServiceClient();
+
+  const [shift, contract] = await Promise.all([
+    client.from("shifts").select("id").eq("id", shiftId).eq("event_id", eventId).maybeSingle(),
+    client
+      .from("contracts")
+      .select("body_snapshot, body_hash, signature_path, signed_at")
+      .eq("shift_id", shiftId)
+      .maybeSingle(),
+  ]);
+  if (shift.error || contract.error) throw new Error(SIGNED_LOAD_FAILED);
+  if (!shift.data || !contract.data) return null;
+
+  const { body_snapshot: body, body_hash: hash, signature_path: path, signed_at } = contract.data;
+  if (hashContractBody(body) !== hash) throw new Error("저장한 계약서의 해시가 일치하지 않습니다.");
+
+  const image = await client.storage.from(SIGNATURE_BUCKET).download(path);
+  if (image.error || !image.data) throw new Error(SIGNED_LOAD_FAILED);
+  const base64 = Buffer.from(await image.data.arrayBuffer()).toString("base64");
+
+  return { body, signedAt: signed_at, signatureDataUrl: `data:image/png;base64,${base64}` };
 }
 
 async function hasContract(shiftId: string): Promise<boolean> {

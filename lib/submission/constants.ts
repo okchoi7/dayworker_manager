@@ -3,6 +3,9 @@
 /** 제출 세션 유효시간 */
 export const SESSION_TTL_SECONDS = 60 * 60;
 
+/** 서명을 마친 뒤 완료 화면에서 계약서를 볼 수 있는 시간 */
+export const COMPLETED_VIEW_TTL_SECONDS = 10 * 60;
+
 /** 서명을 마치지 않은 근무 건의 보관 시간. 살아 있는 세션의 건을 지우지 않도록 세션보다 길어야 한다. */
 export const PENDING_TTL_SECONDS = 2 * 60 * 60;
 

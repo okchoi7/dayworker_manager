@@ -7,12 +7,12 @@ import { redirect } from "next/navigation";
 import { findEventByToken, type TokenEvent } from "@/lib/events/public";
 import { createServiceClient } from "@/lib/supabase/service";
 
-import { SESSION_TTL_SECONDS } from "./constants";
+import { COMPLETED_VIEW_TTL_SECONDS, SESSION_TTL_SECONDS } from "./constants";
 import { signSubmitSession, verifySubmitSession, type SubmitSession } from "./session-token";
 import { canEnter, currentStep, type SubmitStep } from "./steps";
 
 // 제출 세션의 쿠키와 단계 확인. "use server" 파일이 아니므로 브라우저가 직접 호출할 수 없다.
-// 쿠키 쓰기(issue/advance)는 Server Action 안에서만 가능하다.
+// 쿠키 쓰기(issue/advance/complete/end)는 Server Action 안에서만 가능하다.
 
 const COOKIE_NAME = "submit_session";
 
@@ -26,15 +26,20 @@ async function readSession(): Promise<SubmitSession | null> {
   return verifySubmitSession((await cookies()).get(COOKIE_NAME)?.value);
 }
 
-async function writeSession(token: string, session: SubmitSession): Promise<void> {
-  (await cookies()).set(COOKIE_NAME, signSubmitSession(session), {
+function cookieOptions(token: string, maxAge: number) {
+  return {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     // QR 주소별로 분리한다. 토큰을 재발급하면 이전 쿠키는 전송되지 않는다.
     path: `/w/${token}`,
-    maxAge: Math.max(0, session.exp - Math.floor(Date.now() / 1000)),
-  });
+    maxAge,
+  };
+}
+
+async function writeSession(token: string, session: SubmitSession): Promise<void> {
+  const maxAge = Math.max(0, session.exp - Math.floor(Date.now() / 1000));
+  (await cookies()).set(COOKIE_NAME, signSubmitSession(session), cookieOptions(token, maxAge));
 }
 
 /** 새 세션 쿠키를 발급한다. 접수 가능 여부와 횟수 제한은 호출자가 먼저 확인한다. */
@@ -56,6 +61,23 @@ export async function advanceSubmitSession(token: string, shiftId: string): Prom
   if (!session) return false;
   await writeSession(token, { ...session, shiftId });
   return true;
+}
+
+/**
+ * 서명을 마친 세션의 만료를 지금부터 열람 시간만큼으로 다시 정한다(남은 시간보다 길거나 짧을 수 있다).
+ * 근무 건이 연결된 세션이 없으면 아무것도 하지 않는다.
+ */
+export async function completeSubmitSession(token: string): Promise<void> {
+  const session = await readSession();
+  if (!session?.shiftId) return;
+  const exp = Math.floor(Date.now() / 1000) + COMPLETED_VIEW_TTL_SECONDS;
+  await writeSession(token, { ...session, exp });
+}
+
+/** 세션 쿠키를 지운다. 지워도 되는 상태인지는 호출자가 확인한다. */
+export async function endSubmitSession(token: string): Promise<void> {
+  // 발급할 때와 path 가 같아야 지워진다.
+  (await cookies()).set(COOKIE_NAME, "", cookieOptions(token, 0));
 }
 
 /**

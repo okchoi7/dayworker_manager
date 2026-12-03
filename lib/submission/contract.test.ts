@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   remove: vi.fn(),
   bucket: vi.fn(),
+  download: vi.fn(),
   /** 테이블 이름별 maybeSingle 결과 */
   row: vi.fn(),
 }));
@@ -26,7 +27,7 @@ vi.mock("@/lib/supabase/service", () => ({
   }),
 }));
 
-import { buildContractDraft, saveContract } from "./contract";
+import { buildContractDraft, readSignedContract, saveContract } from "./contract";
 import { hashContractBody } from "./contract-body";
 
 const image = Buffer.alloc(32);
@@ -206,5 +207,55 @@ describe("saveContract", () => {
     rows.contracts = { id: "c" };
     expect(await saveContract(params)).toMatchObject({ ok: false });
     expect(mocks.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe("readSignedContract", () => {
+  const signed = {
+    body_snapshot: body,
+    body_hash: hashContractBody(body),
+    signature_path: "contract/event-1/a.png",
+    signed_at: "2026-12-03T00:10:00+00:00",
+  };
+
+  beforeEach(() => {
+    rows.contracts = signed;
+    mocks.bucket.mockReturnValue({ download: mocks.download });
+    mocks.download.mockResolvedValue({ data: new Blob([new Uint8Array(image)]), error: null });
+  });
+
+  it("저장한 본문과 서명 이미지를 data URL 로 돌려준다", async () => {
+    expect(await readSignedContract(params)).toEqual({
+      body,
+      signedAt: signed.signed_at,
+      signatureDataUrl: params.input.signature,
+    });
+    expect(mocks.bucket).toHaveBeenCalledWith("signatures");
+    expect(mocks.download).toHaveBeenCalledWith(signed.signature_path);
+  });
+
+  it.each(["shifts", "contracts"] as const)(
+    "%s 행이 없으면(다른 행사, 미서명) 파일을 읽지 않고 null",
+    async (table) => {
+      rows[table] = null;
+      expect(await readSignedContract(params)).toBeNull();
+      expect(mocks.download).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["shifts", "contracts"] as const)("%s 조회에 실패하면 throw", async (table) => {
+    failing = table;
+    await expect(readSignedContract(params)).rejects.toThrow("조회하지 못했습니다.");
+  });
+
+  it("본문이 해시와 다르면 보여 주지 않는다", async () => {
+    rows.contracts = { ...signed, body_snapshot: `${body} 변조` };
+    await expect(readSignedContract(params)).rejects.toThrow("해시");
+    expect(mocks.download).not.toHaveBeenCalled();
+  });
+
+  it("서명 파일을 읽지 못하면 throw", async () => {
+    mocks.download.mockResolvedValue({ data: null, error: { message: "storage" } });
+    await expect(readSignedContract(params)).rejects.toThrow("조회하지 못했습니다.");
   });
 });
