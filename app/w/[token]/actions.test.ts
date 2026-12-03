@@ -11,9 +11,20 @@ const mocks = vi.hoisted(() => ({
   issueSubmitSession: vi.fn(),
   checkSubmitRate: vi.fn(),
   purgeExpiredPending: vi.fn(),
+  requireSubmitSession: vi.fn(),
+  advanceSubmitSession: vi.fn(),
+  checkInfoSubmitRate: vi.fn(),
+  saveWorkerInfo: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next/navigation", () => ({
+  redirect: mocks.redirect,
+  // redirect 로 던진 오류만 다시 던진다.
+  unstable_rethrow: (error: unknown) => {
+    if (error instanceof Error && error.message.startsWith("REDIRECT")) throw error;
+  },
+}));
+vi.mock("@/lib/submission/info", () => ({ saveWorkerInfo: mocks.saveWorkerInfo }));
 vi.mock("next/server", () => ({ after: mocks.after }));
 vi.mock("@/lib/events/public", () => ({
   findEventByToken: mocks.findEventByToken,
@@ -22,14 +33,17 @@ vi.mock("@/lib/events/public", () => ({
 vi.mock("@/lib/submission/session", () => ({
   readSubmitState: mocks.readSubmitState,
   issueSubmitSession: mocks.issueSubmitSession,
+  requireSubmitSession: mocks.requireSubmitSession,
+  advanceSubmitSession: mocks.advanceSubmitSession,
 }));
 vi.mock("@/lib/submission/rate-limit", () => ({
+  checkInfoSubmitRate: mocks.checkInfoSubmitRate,
   checkSubmitRate: mocks.checkSubmitRate,
   getClientIp: () => "ip",
 }));
 vi.mock("@/lib/submission/purge", () => ({ purgeExpiredPending: mocks.purgeExpiredPending }));
 
-import { startSubmission } from "./actions";
+import { startSubmission, submitWorkerInfo } from "./actions";
 
 const token = "t".repeat(43);
 
@@ -104,6 +118,90 @@ describe("startSubmission", () => {
     expect(await startSubmission(token)).toMatchObject(code("INTERNAL"));
     expect(mocks.issueSubmitSession).not.toHaveBeenCalled();
     expect(JSON.stringify(log.mock.calls)).not.toContain(token);
+    log.mockRestore();
+  });
+});
+
+describe("submitWorkerInfo", () => {
+  const input = {
+    name: "홍길동",
+    phone: "010-1234-5678",
+    rrn: "900101-1234568",
+    plannedStart: "09:00",
+    plannedEnd: "18:00",
+    bankId: "3f0c2b9e-6a1d-4c8e-9b7a-1d2e3f4a5b6c",
+    accountNumber: "012-345-678901",
+  };
+
+  beforeEach(() => {
+    mocks.findEventByToken.mockResolvedValue({ id: "event-1", eventDate: "2026-12-03" });
+    mocks.requireSubmitSession.mockResolvedValue({
+      ok: true,
+      eventId: "event-1",
+      sid: "sid-1",
+      shiftId: "shift-0",
+    });
+    mocks.checkInfoSubmitRate.mockResolvedValue(true);
+    mocks.saveWorkerInfo.mockResolvedValue({ ok: true, data: { shiftId: "shift-1" } });
+    mocks.advanceSubmitSession.mockResolvedValue(true);
+  });
+
+  it("행사일을 근무일로 저장하고 세션에 근무 건을 연결한다. 응답에는 아무 값도 없다", async () => {
+    const result = await submitWorkerInfo(token, { ...input, workDate: "2000-01-01" });
+    expect(result).toEqual({ ok: true, data: undefined });
+    expect(mocks.requireSubmitSession).toHaveBeenCalledWith(token, "info");
+    expect(mocks.checkInfoSubmitRate).toHaveBeenCalledWith("ip", "event-1", "sid-1");
+    expect(mocks.saveWorkerInfo).toHaveBeenCalledWith({
+      eventId: "event-1",
+      workDate: "2026-12-03",
+      prevShiftId: "shift-0",
+      input: { ...input, accountNumber: "012345678901" },
+    });
+    expect(mocks.advanceSubmitSession).toHaveBeenCalledWith(token, "shift-1");
+  });
+
+  it("세션이 없으면 저장하지 않는다", async () => {
+    mocks.requireSubmitSession.mockResolvedValue({ ok: false, reason: "expired" });
+    expect(await submitWorkerInfo(token, input)).toMatchObject(code("INVALID_STATE"));
+    expect(mocks.saveWorkerInfo).not.toHaveBeenCalled();
+  });
+
+  it("단계 redirect 는 그대로 통과시킨다", async () => {
+    mocks.requireSubmitSession.mockRejectedValue(new Error("REDIRECT /done"));
+    await expect(submitWorkerInfo(token, input)).rejects.toThrow("REDIRECT /done");
+  });
+
+  it("횟수를 넘으면 저장하지 않는다", async () => {
+    mocks.checkInfoSubmitRate.mockResolvedValue(false);
+    expect(await submitWorkerInfo(token, input)).toMatchObject(code("RATE_LIMITED"));
+    expect(mocks.saveWorkerInfo).not.toHaveBeenCalled();
+  });
+
+  it("서버에서 다시 검증하고 오류에 입력 원문을 넣지 않는다", async () => {
+    const result = await submitWorkerInfo(token, { ...input, rrn: "900101-1234567" });
+    expect(result).toMatchObject(code("VALIDATION"));
+    if (!result.ok) expect(Object.keys(result.error.fieldErrors ?? {})).toEqual(["rrn"]);
+    expect(JSON.stringify(result)).not.toContain("1234567");
+    expect(mocks.saveWorkerInfo).not.toHaveBeenCalled();
+  });
+
+  it("저장 실패는 그대로 돌려주고 세션은 바꾸지 않는다", async () => {
+    mocks.saveWorkerInfo.mockResolvedValue({ ok: false, error: { code: "CONFLICT", message: "m" } });
+    expect(await submitWorkerInfo(token, input)).toMatchObject(code("CONFLICT"));
+    expect(mocks.advanceSubmitSession).not.toHaveBeenCalled();
+  });
+
+  it("세션 쿠키가 사라졌으면 처음부터 다시 하게 한다", async () => {
+    mocks.advanceSubmitSession.mockResolvedValue(false);
+    expect(await submitWorkerInfo(token, input)).toMatchObject(code("INVALID_STATE"));
+  });
+
+  it("예외는 INTERNAL 이고 토큰과 입력값을 기록하지 않는다", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.saveWorkerInfo.mockRejectedValue(new Error("실패"));
+    expect(await submitWorkerInfo(token, input)).toMatchObject(code("INTERNAL"));
+    const logged = JSON.stringify(log.mock.calls);
+    for (const raw of [token, "900101", "012-345-678901"]) expect(logged).not.toContain(raw);
     log.mockRestore();
   });
 });

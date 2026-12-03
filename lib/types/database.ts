@@ -141,6 +141,16 @@ export type MessageLogRow = Base & {
 /** 제출 횟수 제한 카운터. 서버(service role) 전용이며 Base 컬럼이 없다. */
 export type SubmitRateLimitRow = { key: string; window_start: string; hits: number };
 
+/** 서명 전 근로자 입력값. 서버(service role) 전용이며 키는 shift_id 다. */
+export type ShiftWorkerDraftRow = {
+  shift_id: string;
+  created_at: string;
+  name: string;
+  phone: string;
+  bank_id: string;
+  account_enc: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -167,6 +177,12 @@ export type Database = {
         Update: Partial<SubmitRateLimitRow>;
         Relationships: [];
       };
+      shift_worker_drafts: {
+        Row: ShiftWorkerDraftRow;
+        Insert: Omit<ShiftWorkerDraftRow, "created_at"> & { created_at?: string };
+        Update: Partial<ShiftWorkerDraftRow>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -185,6 +201,22 @@ export type Database = {
       purge_pending_shifts: {
         Args: { p_shift_ids: string[]; p_cutoff: string };
         Returns: number;
+      };
+      submit_worker_info: {
+        Args: {
+          p_event_id: string;
+          p_work_date: string;
+          p_planned_start: string;
+          p_planned_end: string;
+          p_prev_shift_id: string | null;
+          p_rrn_hash: string;
+          p_rrn_enc: string;
+          p_name: string;
+          p_phone: string;
+          p_bank_id: string;
+          p_account_enc: string;
+        };
+        Returns: { shift_id: string; signature_paths: string[] };
       };
     };
     Enums: Record<string, never>;

@@ -1,15 +1,28 @@
 "use server";
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { after } from "next/server";
+import { z } from "zod";
 
-import { fail, type ActionResult } from "@/lib/actions/result";
+import { WORKER_NOTICES } from "@/components/worker/notices";
+import { fail, ok, type ActionResult } from "@/lib/actions/result";
 import { findEventByToken, judgeEntry } from "@/lib/events/public";
+import { saveWorkerInfo } from "@/lib/submission/info";
 import { purgeExpiredPending } from "@/lib/submission/purge";
-import { checkSubmitRate, getClientIp } from "@/lib/submission/rate-limit";
-import { issueSubmitSession, readSubmitState } from "@/lib/submission/session";
+import {
+  checkInfoSubmitRate,
+  checkSubmitRate,
+  getClientIp,
+} from "@/lib/submission/rate-limit";
+import {
+  advanceSubmitSession,
+  issueSubmitSession,
+  readSubmitState,
+  requireSubmitSession,
+} from "@/lib/submission/session";
 import type { SubmitStep } from "@/lib/submission/steps";
+import { workerInputSchema } from "@/lib/validation/worker-input";
 
 // 비로그인 근로자용. 직원 인증과 무관하며 QR 토큰이 유일한 접근 근거다.
 
@@ -44,6 +57,47 @@ export async function startSubmission(token: string): Promise<ActionResult> {
     return fail("INTERNAL", "지금은 시작할 수 없습니다. 잠시 후 다시 눌러 주세요.");
   }
   redirect(`/w/${token}/${step}`);
+}
+
+/**
+ * 인적사항 제출: 세션 확인 -> 횟수 제한 -> 재검증 -> 저장 -> 세션에 근무 건 연결.
+ * 근무일은 입력받지 않고 행사일을 쓴다. 근무 건 id 와 입력값은 응답에 넣지 않는다.
+ */
+export async function submitWorkerInfo(token: string, input: unknown): Promise<ActionResult> {
+  const expired = () => fail("INVALID_STATE", WORKER_NOTICES.expired);
+  try {
+    if (typeof token !== "string") return expired();
+
+    const access = await requireSubmitSession(token, "info");
+    if (!access.ok) return fail("INVALID_STATE", WORKER_NOTICES[access.reason]);
+
+    const ip = getClientIp(await headers());
+    if (!(await checkInfoSubmitRate(ip, access.eventId, access.sid))) {
+      return fail("RATE_LIMITED", "제출 시도가 많습니다. 잠시 후 다시 눌러 주세요.");
+    }
+
+    const parsed = workerInputSchema.safeParse(input);
+    if (!parsed.success) {
+      return fail("VALIDATION", "입력값을 확인해 주세요.", z.flattenError(parsed.error).fieldErrors);
+    }
+
+    const event = await findEventByToken(token);
+    if (!event) return fail("INVALID_STATE", WORKER_NOTICES.invalid);
+
+    const saved = await saveWorkerInfo({
+      eventId: access.eventId,
+      workDate: event.eventDate,
+      prevShiftId: access.shiftId,
+      input: parsed.data,
+    });
+    if (!saved.ok) return saved;
+
+    return (await advanceSubmitSession(token, saved.data.shiftId)) ? ok() : expired();
+  } catch (error) {
+    unstable_rethrow(error); // 단계 redirect 는 그대로 통과시킨다.
+    logError("인적사항 제출 실패", error);
+    return fail("INTERNAL", "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  }
 }
 
 function logError(label: string, error: unknown) {

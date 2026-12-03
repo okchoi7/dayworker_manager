@@ -12,3 +12,6 @@ export const PURGE_BATCH_SIZE = 100;
 // 행사장 공용 Wi-Fi 는 모두 같은 IP 이므로 넉넉하게 잡는다.
 export const RATE_LIMIT_MAX = 100;
 export const RATE_LIMIT_WINDOW_SECONDS = 10 * 60;
+
+/** 한 세션이 같은 구간에 인적사항을 제출할 수 있는 횟수 */
+export const INFO_RATE_LIMIT_SESSION_MAX = 10;

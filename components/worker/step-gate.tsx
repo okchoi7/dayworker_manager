@@ -4,16 +4,19 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { requireSubmitSession } from "@/lib/submission/session";
+import { requireSubmitSession, type StepAccess } from "@/lib/submission/session";
 import type { SubmitStep } from "@/lib/submission/steps";
 import { cn } from "@/lib/utils";
 
 import { WORKER_NOTICES } from "./notices";
 
+type Granted = Extract<StepAccess, { ok: true }> & { token: string };
+
 type Props = {
   params: Promise<{ token: string }>;
   step: SubmitStep;
-  children?: React.ReactNode;
+  /** 함수를 주면 확인한 세션 정보를 받는다(서버에서만 호출된다). */
+  children?: React.ReactNode | ((access: Granted) => React.ReactNode);
 };
 
 /** 제출 세션이 있고 이 단계에 들어올 수 있을 때만 children 을 보여 준다. */
@@ -35,7 +38,9 @@ async function Gate({ params, step, children }: Props) {
     return null;
   });
 
-  if (access?.ok) return children ?? null;
+  if (access?.ok) {
+    return typeof children === "function" ? children({ ...access, token }) : (children ?? null);
+  }
 
   const reason = access?.reason ?? "error";
   return (

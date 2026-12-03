@@ -111,7 +111,7 @@
   - [x] 순수 함수 단위 테스트용 러너(예: Vitest) 도입 여부 결정 및 설정(급여 계산, 암호화, 주민번호 검증에 사용)
   - [x] 완료 기준: 암호화 라운드트립, 변조 탐지, 해시 동일성 테스트 통과
   - 변경 요약: `lib/security/{keys,crypto,hash,rrn,mask,decrypt}.ts`(AES-256-GCM `v1:iv:tag:ct`+용도별 AAD, HMAC 키 분리·동일 키 거부, 주민번호 체크섬 `RRN_STRICT_CHECKSUM`), `lib/supabase/service.ts`, `lib/audit/log.ts`(meta 민감 키 차단), `lib/domain/audit.ts`, Vitest 도입(`npm test`, 20건). 복호화 진입점은 감사 로그 실패 시 복호화하지 않음(fail-closed). `Database` 타입에 `Relationships/Views/Functions` 추가. 주민번호 Zod 스키마에 체크섬 연결
-  - 후속 확인: `.env.local`에 키 3종 입력 필요, 클라이언트에서 `lib/security/*` import 시 빌드 실패하는지는 Task 011에서 확인
+  - 후속 확인: `.env.local`에 키 3종 입력 필요, 클라이언트에서 `lib/security/*` import 시 빌드 실패하는 것은 Task 011에서 확인함
 
 **Phase 1 완료 기준**: 전체 라우트/레이아웃/타입/스키마/RLS/보안 유틸이 갖춰지고 빌드, 타입 체크, 린트가 통과한다.
 
@@ -206,16 +206,23 @@
   - 확정한 가정: 근무일은 한국 시간 오늘 = 행사일(세션 발급 때만 확인), 세션 60분, `pending` 폐기 2시간, 횟수 제한은 행사+IP당 10분 고정 구간에 100회, 제출을 마친 세션은 재사용하지 않고 새로 발급
   - 변경 요약: `supabase/migrations/20260101000900_submit_session.sql`(횟수 제한 테이블과 함수, 폐기 함수), `20260101001000_pending_purge_closed_week.sql`(마감 주차의 `pending` 건 삭제 허용), `lib/submission/*`, `app/w/[token]/actions.ts`, 4개 단계 화면 가드(`components/worker/*`), `lib/events/public.ts`에 `date_mismatch`, 환경변수 `SUBMIT_SESSION_SECRET` 추가
   - 검증: tsc, lint, build, vitest(service role 사용처 고정 테스트 포함), 롤백 SQL, `anon` 키의 테이블/함수/서명 파일 접근 거부. Playwright(dvnqzn 설정의 프로덕션 빌드, 모바일 뷰포트)로 상태별 안내, 쿠키 속성, 건너뛰기 차단, 세션 재사용, 쿠키 변조, 진행 중 행사 종료, 횟수 초과, 만료 건 폐기(DB와 Storage), 폐기 후 재시작 확인. 근무 건이 있는 단계는 SQL 시드와 직접 서명한 쿠키로 확인
-  - 후속 확인(Task 011): 제출 Action에서 `requireSubmitSession(token, "info")`를 먼저 호출하고 근무 건 생성 후 `advanceSubmitSession`으로 연결(실제 화면에서는 미검증). `guard_shifts_update`가 `pending` -> `pending` UPDATE를 거부하므로 뒤로 가기 후 수정은 삭제 후 재생성하거나 가드를 변경. 만료된 세션이 남긴 `pending` 건은 `unique(event_id, worker_id)`에 걸리므로 교체 처리 필요. `workDate`는 행사일과 일치해야 함. 제출 시점에도 횟수 제한을 적용할지 결정
+  - 후속 확인(Task 011): 제출 Action에서 `requireSubmitSession(token, "info")`를 먼저 호출하고 근무 건 생성 후 `advanceSubmitSession`으로 연결(실제 화면에서는 미검증). `guard_shifts_update`가 `pending` -> `pending` UPDATE를 거부하므로 뒤로 가기 후 수정은 삭제 후 재생성하거나 가드를 변경. 만료된 세션이 남긴 `pending` 건은 `unique(event_id, worker_id)`에 걸리므로 교체 처리 필요. `workDate`는 행사일과 일치해야 함. 제출 시점에도 횟수 제한을 적용할지 결정 (모두 Task 011에서 반영)
   - 후속 확인(그 외): Task 014에서 제출 후 새 신청을 시작하면 앞사람의 완료 화면을 다시 열 수 없음을 고려. 배포 환경에 `SUBMIT_SESSION_SECRET` 등록, IP는 `x-forwarded-for`를 덮어쓰는 프록시(Vercel 등) 뒤에서만 신뢰. 운영 빌드 쿠키는 HTTPS 전용. 만료 건 폐기는 새 신청이 시작될 때만 실행(정기 실행은 Task 027)
 
-- **Task 011: 근로자 인적사항 입력 페이지** (F002) [U-12 의존]
-  - [ ] 모바일 우선 폼: 이름, 연락처(000-0000-0000 자동 포맷), 주민번호(000000-0000000, 체크섬 유효성 검사), 근무일자(기본 오늘, YYYY/MM/DD), 시작/종료시간(30분 단위), 은행 드롭다운(코드 관리 연동), 계좌번호
-  - [ ] 주민번호/계좌 암호화 저장, 주민번호 HMAC 해시로 `workers` upsert(U-12: 건별 계약, 정보 매번 입력)
-  - [ ] 동일 근로자 같은 행사 재제출 시 중복 안내 후 차단
-  - [ ] 입력값 서버 재검증(Zod), 오류 메시지에 개인정보 원문 미포함
-  - [ ] Playwright MCP(모바일 뷰포트): 정상 입력, 잘못된 주민번호, 30분 단위 외 시간, 중복 제출 차단
-  - [ ] 완료 기준: DB에 주민번호/계좌 평문이 저장되지 않음을 SQL로 확인
+- **Task 011: 근로자 인적사항 입력 페이지** ✅ (F002) [U-12 의존]
+  - [x] 모바일 우선 폼: 이름, 연락처(000-0000-0000 자동 포맷), 주민번호(000000-0000000, 체크섬 유효성 검사), 근무일자(행사일 고정, YYYY/MM/DD), 시작/종료시간(30분 단위), 은행 드롭다운(코드 관리 연동), 계좌번호
+  - [x] 주민번호/계좌 암호화 저장, 주민번호 HMAC 해시로 `workers` 통합(U-12: 건별 계약, 정보 매번 입력)
+  - [x] 동일 근로자 같은 행사 재제출 시 중복 안내 후 차단
+  - [x] 입력값 서버 재검증(Zod), 오류 메시지에 개인정보 원문 미포함
+  - [x] Playwright MCP(모바일 뷰포트): 정상 입력, 잘못된 주민번호, 30분 단위 외 시간, 중복 제출 차단
+  - [x] 완료 기준: DB에 주민번호/계좌 평문이 저장되지 않음을 SQL로 확인
+  - 설계 변경: 비로그인 제출이 기존 근로자의 계좌를 바꿀 수 있으므로 바로 upsert하지 않는다. 입력값은 `shift_worker_drafts`에 저장하고(계좌는 암호문), 서명 이력이 있는 근로자의 `workers` 행은 바꾸지 않으며 이름이 다르면 거부한다. 재제출은 `pending` 건을 수정하지 않고 삭제 후 새로 만든다(이전 세션은 만료)
+  - 확정한 가정: 예금주는 근로자 이름(입력란 없음), 근무일자는 행사일(읽기 전용), 종료시간이 시작시간보다 이르면 다음 날, 같으면 거부, 제출 횟수는 세션당 10분 10회와 행사+IP당 10분 100회, 주민번호 체크섬은 엄격 검사(`RRN_STRICT_CHECKSUM`)
+  - 변경 요약: `supabase/migrations/20260101001100_worker_info_submit.sql`(dvnqzn 적용: 임시 입력값 테이블, `submit_worker_info`), `lib/submission/{info,banks,format,planned-time}.ts`, `lib/validation/worker-input.ts`, `app/w/[token]/actions.ts`(`submitWorkerInfo`), `components/worker/{info-form,info-step}.tsx`, `StepGate`가 세션 정보를 전달, `next.config.ts`에 `logging.serverFunctions: false`
+  - 검증: tsc, lint, build, vitest 343건, 롤백 SQL 15개 시나리오. Playwright(360px, 개발 서버와 운영 빌드)로 자동 포맷, 입력 오류, 요청 본문 변조 거부, 뒤로 가기 값 유지와 재제출 교체, 새 세션 초기화, 다른 세션 재제출 시 이전 세션 만료, 중복/이름 불일치/횟수 초과/행사 종료 거부 확인. DB, 서버 로그, 클라이언트 번들에 평문과 서버 키 없음. 임시 행사와 근로자는 삭제
+  - 후속 확인(Task 012): 인적사항을 다시 제출하면 근무 건과 동의 기록이 새로 만들어지므로 동의를 다시 받는다. 뒤로 가기 값 유지는 클라이언트 상태뿐이라 새로 고침하면 비워진다(서버는 저장한 개인정보를 돌려주지 않음)
+  - 후속 확인(Task 013): 서명 완료와 같은 트랜잭션에서 `shift_worker_drafts`를 `workers`에 반영하고 삭제. 계약서는 draft 값으로 생성. 행사 행을 잠그고 근무일 재확인
+  - 알려진 한계: 이름과 주민번호를 모두 아는 사람이 서명까지 마치면 계좌를 바꿀 수 있다(계좌 실명 확인 없음). 서명 이력이 있는 근로자의 이름 정정 화면이 없다. 연락처/주민번호 중간을 고치면 커서가 끝으로 갈 수 있다. 동시 제출 경합은 실행 검증하지 않음
 
 - **Task 012: 개인정보 수집·이용 동의 페이지** (F003) [U-11 의존]
   - [ ] 활성 동의서 버전 조회 및 전문 표시, 항목(가, 나, 다, 라)별 체크, 필수 미동의 시 진행 차단

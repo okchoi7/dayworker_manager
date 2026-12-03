@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => {
 });
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: mocks.createServiceClient }));
 
-import { checkSubmitRate, getClientIp } from "./rate-limit";
+import { checkInfoSubmitRate, checkSubmitRate, getClientIp } from "./rate-limit";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -53,5 +53,23 @@ describe("checkSubmitRate", () => {
   it("확인 실패는 통과시키지 않고 throw", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { message: "db detail" } });
     await expect(checkSubmitRate("ip", "event-1")).rejects.toThrow("제출 횟수를 확인하지 못했습니다.");
+  });
+});
+
+describe("checkInfoSubmitRate", () => {
+  it("세션(10회)과 행사+IP(100회)를 새 세션 발급과 다른 키로 센다", async () => {
+    await checkSubmitRate("203.0.113.5", "event-1");
+    expect(await checkInfoSubmitRate("203.0.113.5", "event-1", "sid-1")).toBe(true);
+
+    const args = mocks.rpc.mock.calls.map((call) => call[1]);
+    expect(args.map((a) => a.p_limit)).toEqual([100, 10, 100]);
+    expect(new Set(args.map((a) => a.p_key)).size).toBe(3);
+    expect(JSON.stringify(args)).not.toContain("203.0.113");
+  });
+
+  it("세션 한도를 넘으면 IP 횟수는 세지 않는다", async () => {
+    mocks.rpc.mockResolvedValue({ data: false, error: null });
+    expect(await checkInfoSubmitRate("ip", "event-1", "sid-1")).toBe(false);
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
 });

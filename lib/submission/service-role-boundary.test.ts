@@ -9,6 +9,8 @@ const ALLOWED = [
   "lib/audit/log.ts",
   "lib/events/public.ts",
   "lib/security/decrypt.ts",
+  "lib/submission/banks.ts",
+  "lib/submission/info.ts",
   "lib/submission/purge.ts",
   "lib/submission/rate-limit.ts",
   "lib/submission/session.ts",
