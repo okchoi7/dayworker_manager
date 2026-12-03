@@ -23,6 +23,8 @@ npm test          # Vitest 단위 테스트
 
 `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`가 필요합니다. 키 변수 이름은 `ANON_KEY`가 아니라 `PUBLISHABLE_KEY`입니다(값은 기존 anon 키도 가능).
 
+QR 접속 주소는 `APP_BASE_URL`로 정합니다(`lib/events/qr.ts`). 비우면 Vercel 운영 도메인을, 개발 환경에서는 `http://localhost:3000`을 쓰며, 둘 다 없는 운영 환경에서는 오류입니다.
+
 `lib/utils.ts`의 `hasEnvVars`가 false이면 proxy의 인증 검사를 건너뛰고 UI는 설정 안내를 보여줍니다.
 
 ## 아키텍처

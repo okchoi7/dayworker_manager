@@ -51,6 +51,13 @@ export function EventTable({ events }: { events: readonly EventListItem[] }) {
                 <div className="flex items-start gap-2">
                   <EventStatusButton id={event.id} name={event.name} status={event.status} />
                   <Link
+                    href={`/events/${event.id}/qr`}
+                    aria-label={`${event.name} QR`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    QR
+                  </Link>
+                  <Link
                     href={`/events/${event.id}/edit`}
                     aria-label={`${event.name} 수정`}
                     className={buttonVariants({ variant: "outline", size: "sm" })}

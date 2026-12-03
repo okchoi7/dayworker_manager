@@ -22,7 +22,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <header className="flex h-14 items-center justify-between border-b px-4 text-sm">
+      <header className="flex h-14 items-center justify-between border-b px-4 text-sm print:hidden">
         <Link href="/" className="font-semibold">
           연회장 일용직 관리
         </Link>
@@ -38,10 +38,10 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="flex flex-1 flex-col md:flex-row">
-        <aside className="border-b p-2 md:w-56 md:border-b-0 md:border-r md:p-4">
+        <aside className="border-b p-2 md:w-56 md:border-b-0 md:border-r md:p-4 print:hidden">
           <SidebarNav items={items} />
         </aside>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-6 print:p-0">{children}</main>
       </div>
     </>
   );
@@ -60,7 +60,7 @@ export default function StaffLayout({
     );
   }
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col print:min-h-0">
       <Suspense
         fallback={
           <p className="p-6 text-sm text-muted-foreground">불러오는 중...</p>

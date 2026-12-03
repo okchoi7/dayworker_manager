@@ -4,7 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
 import { canTransitionEvent } from "@/lib/domain/status";
 import type { Database } from "@/lib/types/database";
-import type { EventInput, EventStatusInput, UpdateEventInput } from "@/lib/validation/event";
+import type {
+  EventInput,
+  EventStatusInput,
+  ReissueQrInput,
+  UpdateEventInput,
+} from "@/lib/validation/event";
 import { generateQrToken } from "./token";
 
 // 행사 쓰기. client는 로그인한 banquet/admin의 클라이언트이며 RLS가 적용된다.
@@ -79,4 +84,21 @@ export async function changeEventStatus(
   return data.length
     ? ok()
     : fail("CONFLICT", "행사 상태가 이미 변경되었습니다. 최신 상태를 확인해 주세요.");
+}
+
+/** 유출 대응. 이전 QR은 즉시 무효가 된다. 감사 로그는 DB 트리거가 남긴다. */
+export async function reissueQrToken(
+  client: Client,
+  { id, updatedAt }: ReissueQrInput,
+): Promise<ActionResult> {
+  const { data, error } = await client
+    .from("events")
+    .update({ qr_token: generateQrToken() })
+    .eq("id", id)
+    .eq("updated_at", updatedAt) // 중복 클릭이나 낡은 화면이면 0건
+    .select("id");
+  if (error) return dbFailure(error);
+  return data.length
+    ? ok()
+    : fail("CONFLICT", "행사 정보가 이미 변경되었습니다. 최신 QR을 확인해 주세요.");
 }

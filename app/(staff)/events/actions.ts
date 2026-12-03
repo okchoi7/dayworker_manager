@@ -9,7 +9,12 @@ import { invalidInput, requireActor } from "@/lib/auth/admin-action";
 import * as events from "@/lib/events/service";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/types/database";
-import { eventSchema, eventStatusSchema, updateEventSchema } from "@/lib/validation/event";
+import {
+  eventSchema,
+  eventStatusSchema,
+  reissueQrSchema,
+  updateEventSchema,
+} from "@/lib/validation/event";
 
 /** banquet/admin 확인 -> 입력 검증 -> 로그인 사용자 클라이언트(RLS)로 실행 -> 화면 갱신 */
 async function run<S extends z.ZodType, T>(
@@ -38,4 +43,8 @@ export async function updateEvent(input: unknown) {
 
 export async function changeEventStatus(input: unknown) {
   return run(eventStatusSchema, input, events.changeEventStatus);
+}
+
+export async function reissueQrToken(input: unknown) {
+  return run(reissueQrSchema, input, events.reissueQrToken);
 }

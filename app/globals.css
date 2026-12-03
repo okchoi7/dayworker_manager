@@ -142,3 +142,11 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+/* 다크 모드에서 인쇄해도 용지는 흰색 */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color-scheme: light !important;
+  }
+}

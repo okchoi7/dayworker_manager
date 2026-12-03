@@ -10,5 +10,6 @@ export const AUDIT_ACTIONS = [
   "user.activate",
   "user.create",
   "code.change",
+  "event.qr_reissue",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

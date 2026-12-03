@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     createEvent: vi.fn(),
     updateEvent: vi.fn(),
     changeEventStatus: vi.fn(),
+    reissueQrToken: vi.fn(),
   },
 }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
@@ -106,6 +107,14 @@ describe("입력 검증", () => {
       ok: false,
       error: { code: "VALIDATION" },
     });
+  });
+});
+
+describe("QR 재발급 입력", () => {
+  it("DB의 updated_at 형식을 그대로 받고 추가 입력은 버린다", async () => {
+    const request = { id: ID, updatedAt: "2026-12-03T02:11:29.123456+00:00" };
+    expect(await actions.reissueQrToken({ ...request, qr_token: "x" })).toMatchObject({ ok: true });
+    expect(mocks.service.reissueQrToken).toHaveBeenCalledWith(expect.anything(), request);
   });
 });
 

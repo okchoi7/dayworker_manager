@@ -50,3 +50,10 @@ export const eventStatusSchema = z.object({
   to: z.enum(EVENT_STATUSES),
 });
 export type EventStatusInput = z.infer<typeof eventStatusSchema>;
+
+/** updatedAt은 화면에서 본 값. 그 사이 행사가 바뀌었으면 재발급하지 않는다. */
+export const reissueQrSchema = z.object({
+  id: z.uuid(),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export type ReissueQrInput = z.infer<typeof reissueQrSchema>;

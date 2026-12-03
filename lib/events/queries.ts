@@ -8,7 +8,7 @@ type Client = SupabaseClient<Database>;
 
 export const EVENTS_PAGE_SIZE = 20;
 
-// qr_token은 화면에 필요할 때만 읽는다(Task 009).
+// qr_token은 QR 화면(getEventQr)에서만 읽는다.
 
 /** 제출 인원: 서명 전 임시(pending) 건을 뺀 근무 건수. */
 export async function countSubmissions(client: Client, eventId: string): Promise<number> {
@@ -50,6 +50,18 @@ export async function getEvent(client: Client, id: string) {
   const { data, error } = await client
     .from("events")
     .select("id, name, event_date, work_place, work_task, expected_headcount, updated_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("행사를 불러오지 못했습니다.");
+  return data;
+}
+
+/** QR 화면용. 없거나 id 형식이 아니면 null, 조회 실패는 throw. */
+export async function getEventQr(client: Client, id: string) {
+  if (!z.uuid().safeParse(id).success) return null;
+  const { data, error } = await client
+    .from("events")
+    .select("id, name, event_date, work_place, status, qr_token, updated_at")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error("행사를 불러오지 못했습니다.");
