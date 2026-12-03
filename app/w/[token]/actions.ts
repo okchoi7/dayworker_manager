@@ -10,10 +10,12 @@ import { WORKER_NOTICES } from "@/components/worker/notices";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
 import { findEventByToken, judgeEntry } from "@/lib/events/public";
 import { saveConsent } from "@/lib/submission/consent";
+import { saveContract } from "@/lib/submission/contract";
 import { saveWorkerInfo } from "@/lib/submission/info";
 import { purgeExpiredPending } from "@/lib/submission/purge";
 import {
   checkConsentSubmitRate,
+  checkContractSubmitRate,
   checkInfoSubmitRate,
   checkSubmitRate,
   getClientIp,
@@ -26,6 +28,7 @@ import {
 } from "@/lib/submission/session";
 import type { SubmitStep } from "@/lib/submission/steps";
 import { consentSubmitSchema } from "@/lib/validation/consent";
+import { contractSubmitSchema } from "@/lib/validation/contract";
 import { workerInputSchema } from "@/lib/validation/worker-input";
 
 // 비로그인 근로자용. 직원 인증과 무관하며 QR 토큰이 유일한 접근 근거다.
@@ -138,6 +141,44 @@ export async function submitConsent(token: string, input: unknown): Promise<Acti
   } catch (error) {
     unstable_rethrow(error); // 단계 redirect 는 그대로 통과시킨다.
     logError("동의 제출 실패", error);
+    return fail("INTERNAL", "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  }
+}
+
+/**
+ * 근로계약 서명 제출: 세션 확인 -> 횟수 제한 -> 재검증 -> 계약서와 서명 저장.
+ * 본문은 받지 않는다. 서버가 다시 만들어 화면에 보여 준 해시와 비교한다.
+ */
+export async function submitContract(token: string, input: unknown): Promise<ActionResult> {
+  const expired = () => fail("INVALID_STATE", WORKER_NOTICES.expired);
+  try {
+    if (typeof token !== "string") return expired();
+
+    const access = await requireSubmitSession(token, "contract");
+    if (!access.ok) return fail("INVALID_STATE", WORKER_NOTICES[access.reason]);
+    if (!access.shiftId) return expired();
+
+    const ip = getClientIp(await headers());
+    if (!(await checkContractSubmitRate(ip, access.eventId, access.sid))) {
+      return fail("RATE_LIMITED", "제출 시도가 많습니다. 잠시 후 다시 눌러 주세요.");
+    }
+
+    const parsed = contractSubmitSchema.safeParse(input);
+    if (!parsed.success) {
+      return fail("VALIDATION", "입력값을 확인해 주세요.", z.flattenError(parsed.error).fieldErrors);
+    }
+
+    const saved = await saveContract({
+      eventId: access.eventId,
+      shiftId: access.shiftId,
+      input: parsed.data,
+    });
+    // 보존된 서명 폼이 뒤로 가기에 다시 나오지 않게 클라이언트의 화면 캐시를 갱신한다.
+    if (saved.ok) refresh();
+    return saved;
+  } catch (error) {
+    unstable_rethrow(error); // 단계 redirect 는 그대로 통과시킨다.
+    logError("계약 서명 제출 실패", error);
     return fail("INTERNAL", "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
 }

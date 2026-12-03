@@ -40,7 +40,7 @@ export function checkSubmitRate(ip: string, eventId: string): Promise<boolean> {
 
 /** 단계 제출: 세션 단위와 행사+IP 단위. 세션 한도를 넘은 시도는 공용 IP 의 횟수를 쓰지 않는다. */
 async function hitStep(
-  step: "info" | "consent",
+  step: "info" | "consent" | "contract",
   ip: string,
   eventId: string,
   sid: string,
@@ -57,4 +57,9 @@ export function checkInfoSubmitRate(ip: string, eventId: string, sid: string): P
 /** 동의 제출. 서명 파일 업로드를 반복하는 것을 막는다. */
 export function checkConsentSubmitRate(ip: string, eventId: string, sid: string): Promise<boolean> {
   return hitStep("consent", ip, eventId, sid);
+}
+
+/** 계약 서명 제출. 서명 파일 업로드를 반복하는 것을 막는다. */
+export function checkContractSubmitRate(ip: string, eventId: string, sid: string): Promise<boolean> {
+  return hitStep("contract", ip, eventId, sid);
 }

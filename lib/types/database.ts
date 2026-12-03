@@ -214,6 +214,19 @@ export type Database = {
         };
         Returns: "created" | "exists";
       };
+      sign_contract: {
+        Args: {
+          p_shift_id: string;
+          p_event_id: string;
+          p_template_id: string;
+          p_work_place: string;
+          p_work_task: string;
+          p_body: string;
+          p_body_hash: string;
+          p_signature_path: string;
+        };
+        Returns: "created" | "exists";
+      };
       submit_worker_info: {
         Args: {
           p_event_id: string;

@@ -11,6 +11,7 @@ const ALLOWED = [
   "lib/security/decrypt.ts",
   "lib/submission/banks.ts",
   "lib/submission/consent.ts",
+  "lib/submission/contract.ts",
   "lib/submission/info.ts",
   "lib/submission/purge.ts",
   "lib/submission/rate-limit.ts",

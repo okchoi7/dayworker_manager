@@ -11,15 +11,13 @@ import type { ConsentSubmit } from "@/lib/validation/consent";
 
 import { checkItemResults } from "./consent-items";
 import { decodeSignature } from "./signature";
+import { removeSignature, removeUnreferenced, SIGNATURE_BUCKET } from "./signature-storage";
 
 // 개인정보 동의 저장. 서명 이미지를 비공개 버킷에 올린 뒤 record_consent 로 이력을 남긴다
 // (20260101001200_consent_submit.sql). 서명, IP, user agent 는 로그에 남기지 않는다.
 
-type Client = ReturnType<typeof createServiceClient>;
-
 export type ConsentTemplate = Pick<ConsentTemplateRow, "id" | "version" | "body" | "items">;
 
-const BUCKET = "signatures";
 const INTERNAL_MESSAGE = "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
 const templateChanged = () =>
@@ -89,7 +87,7 @@ export async function saveConsent(params: {
   // 경로에는 개인정보를 넣지 않는다.
   const path = `consent/${eventId}/${randomUUID()}.png`;
   const uploaded = await client.storage
-    .from(BUCKET)
+    .from(SIGNATURE_BUCKET)
     .upload(path, image, { contentType: "image/png" });
   if (uploaded.error) {
     console.error("서명 파일 저장 실패");
@@ -112,26 +110,10 @@ export async function saveConsent(params: {
       return REJECTIONS[error.message as keyof typeof REJECTIONS]();
     }
     console.error("동의 저장 실패:", error.code || "알 수 없는 오류");
-    // 응답만 잃고 저장은 됐을 수 있으므로, 기록이 없다고 확인한 때만 파일을 지운다.
-    await removeUnreferenced(client, path);
+    await removeUnreferenced(client, "consents", path);
     return fail("INTERNAL", INTERNAL_MESSAGE);
   }
 
   if (data === "exists") await removeSignature(client, path);
   return ok();
-}
-
-async function removeUnreferenced(client: Client, path: string) {
-  const { data, error } = await client
-    .from("consents")
-    .select("id")
-    .eq("signature_path", path)
-    .maybeSingle();
-  if (!error && !data) await removeSignature(client, path);
-}
-
-/** 삭제에 실패해도 제출 결과는 바꾸지 않는다. */
-async function removeSignature(client: Client, path: string) {
-  const { error } = await client.storage.from(BUCKET).remove([path]);
-  if (error) console.error("쓰지 않는 서명 파일을 지우지 못했습니다.");
 }
