@@ -60,9 +60,11 @@ describe("createEvent", () => {
 });
 
 describe("updateEvent", () => {
+  const request = { ...input, id: ID, updatedAt: "2026-12-03T02:11:29.123456+00:00" };
+
   it("상태와 토큰은 바꾸지 않는다", async () => {
     const { client, update, eq } = fakeClient({ data: [{ id: ID }], error: null });
-    expect(await updateEvent(client, { ...input, id: ID })).toMatchObject({ ok: true });
+    expect(await updateEvent(client, request)).toMatchObject({ ok: true });
     expect(update).toHaveBeenCalledWith({
       name: "송년 연회",
       event_date: "2027-01-10",
@@ -73,11 +75,17 @@ describe("updateEvent", () => {
     expect(eq).toHaveBeenCalledWith("id", ID);
   });
 
-  it("영향 행이 없으면 NOT_FOUND", async () => {
+  it("화면에서 본 updated_at을 조건으로 저장한다", async () => {
+    const { client, eq } = fakeClient({ data: [{ id: ID }], error: null });
+    await updateEvent(client, request);
+    expect(eq).toHaveBeenCalledWith("updated_at", request.updatedAt);
+  });
+
+  it("그 사이 행사가 바뀌었으면 CONFLICT", async () => {
     const { client } = fakeClient({ data: [], error: null });
-    expect(await updateEvent(client, { ...input, id: ID })).toMatchObject({
+    expect(await updateEvent(client, request)).toMatchObject({
       ok: false,
-      error: { code: "NOT_FOUND" },
+      error: { code: "CONFLICT" },
     });
   });
 });
@@ -163,7 +171,11 @@ describe("DB 오류 변환", () => {
   ])("%j -> %s", async (error, code) => {
     const results = [
       await createEvent(fakeClient({ error }).client, input),
-      await updateEvent(fakeClient({ error }).client, { ...input, id: ID }),
+      await updateEvent(fakeClient({ error }).client, {
+        ...input,
+        id: ID,
+        updatedAt: "2026-12-03T02:11:29.123456+00:00",
+      }),
       await changeEventStatus(fakeClient({ error }).client, { id: ID, from: "draft", to: "open" }),
     ];
     for (const result of results) {

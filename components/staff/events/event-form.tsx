@@ -41,11 +41,14 @@ const FIELDS: readonly {
 
 export function EventForm({
   eventId,
+  updatedAt,
   defaults,
   locked = false,
 }: {
   /** 없으면 등록 */
   eventId?: string;
+  /** 수정할 때 화면에서 본 값 */
+  updatedAt?: string;
   defaults: EventFormValues;
   locked?: boolean;
 }) {
@@ -60,6 +63,8 @@ export function EventForm({
   } = useForm<z.input<typeof eventSchema>, unknown, EventInput>({
     resolver: zodResolver(eventSchema),
     defaultValues: defaults,
+    // 저장된 값이 바뀌면 입력란을 새 값으로 맞춘다. 폼을 다시 만들지 않아 충돌 안내는 남는다.
+    values: defaults,
   });
 
   // cacheComponents는 떠난 페이지의 상태를 보존하므로 지난 오류 메시지를 지운다.
@@ -69,7 +74,7 @@ export function EventForm({
     setError(null);
     try {
       const result = eventId
-        ? await updateEvent({ id: eventId, ...values })
+        ? await updateEvent({ id: eventId, updatedAt, ...values })
         : await createEvent(values);
       if (result.ok) {
         // 등록 폼은 다음 방문을 위해 비운다.

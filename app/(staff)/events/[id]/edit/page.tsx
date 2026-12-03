@@ -22,9 +22,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <h1 className="text-2xl font-bold">행사 수정</h1>
       {event && submissions !== null ? (
         <EventForm
-          // 저장된 값이 바뀌면 폼을 새 값으로 다시 만든다.
-          key={`${event.id}:${event.updated_at}`}
+          key={event.id}
           eventId={event.id}
+          updatedAt={event.updated_at}
           locked={submissions > 0}
           defaults={{
             name: event.name,

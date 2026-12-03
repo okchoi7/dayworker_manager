@@ -63,10 +63,15 @@ export async function updateEvent(client: Client, input: UpdateEventInput): Prom
     .from("events")
     .update(columns(input))
     .eq("id", input.id)
+    .eq("updated_at", input.updatedAt) // 낡은 화면이면 0건
     .select("id");
   if (error) return dbFailure(error);
-  // RLS나 없는 id는 오류 없이 0건이다.
-  return data.length ? ok() : fail("NOT_FOUND", "행사를 찾을 수 없습니다.");
+  return data.length
+    ? ok()
+    : fail(
+        "CONFLICT",
+        "다른 곳에서 먼저 변경되어 저장하지 않았습니다. 최신 내용을 확인한 뒤 다시 수정해 주세요.",
+      );
 }
 
 export async function changeEventStatus(

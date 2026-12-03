@@ -40,7 +40,11 @@ export const eventSchema = z.object({
 });
 export type EventInput = z.infer<typeof eventSchema>;
 
-export const updateEventSchema = eventSchema.extend({ id: z.uuid() });
+/** updatedAt은 화면에서 본 값. 그 사이 행사가 바뀌었으면 저장하지 않는다. */
+export const updateEventSchema = eventSchema.extend({
+  id: z.uuid(),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
 /** from은 화면에서 본 상태. 그 사이 바뀌었으면 전환하지 않는다. */

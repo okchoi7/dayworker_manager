@@ -118,6 +118,16 @@ describe("QR 재발급 입력", () => {
   });
 });
 
+describe("행사 수정 입력", () => {
+  it("화면에서 본 updated_at이 없으면 저장하지 않는다", async () => {
+    expect(await actions.updateEvent({ ...form, id: ID })).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION" },
+    });
+    expect(mocks.service.updateEvent).not.toHaveBeenCalled();
+  });
+});
+
 describe("화면 갱신", () => {
   const change = { id: ID, from: "draft", to: "open" };
 
