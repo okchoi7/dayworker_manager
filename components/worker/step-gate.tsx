@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
+import { buttonVariants } from "@/components/ui/button";
+import { requireSubmitSession } from "@/lib/submission/session";
+import type { SubmitStep } from "@/lib/submission/steps";
+import { cn } from "@/lib/utils";
+
+import { WORKER_NOTICES } from "./notices";
+
+type Props = {
+  params: Promise<{ token: string }>;
+  step: SubmitStep;
+  children?: React.ReactNode;
+};
+
+/** 제출 세션이 있고 이 단계에 들어올 수 있을 때만 children 을 보여 준다. */
+export function StepGate(props: Props) {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">확인하는 중...</p>}>
+      <Gate {...props} />
+    </Suspense>
+  );
+}
+
+async function Gate({ params, step, children }: Props) {
+  const { token } = await params;
+  await connection(); // 세션과 행사 상태는 요청마다 확인한다.
+
+  const access = await requireSubmitSession(token, step).catch((error: unknown) => {
+    unstable_rethrow(error); // 단계 redirect 는 그대로 통과시킨다.
+    console.error("제출 세션 확인 실패:", error instanceof Error ? error.message : "알 수 없는 오류");
+    return null;
+  });
+
+  if (access?.ok) return children ?? null;
+
+  const reason = access?.reason ?? "error";
+  return (
+    <>
+      <p role="alert">{WORKER_NOTICES[reason]}</p>
+      {reason === "expired" && (
+        <Link href={`/w/${token}`} className={cn(buttonVariants({ size: "lg" }), "w-full")}>
+          처음으로
+        </Link>
+      )}
+    </>
+  );
+}

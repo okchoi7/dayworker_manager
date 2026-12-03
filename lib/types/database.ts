@@ -138,6 +138,9 @@ export type MessageLogRow = Base & {
   error: string | null;
 };
 
+/** 제출 횟수 제한 카운터. 서버(service role) 전용이며 Base 컬럼이 없다. */
+export type SubmitRateLimitRow = { key: string; window_start: string; hits: number };
+
 export type Database = {
   public: {
     Tables: {
@@ -158,6 +161,12 @@ export type Database = {
       payroll_items: Table<PayrollItemRow>;
       audit_logs: Table<AuditLogRow>;
       message_logs: Table<MessageLogRow>;
+      submit_rate_limits: {
+        Row: SubmitRateLimitRow;
+        Insert: Omit<SubmitRateLimitRow, "hits"> & { hits?: number };
+        Update: Partial<SubmitRateLimitRow>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -168,6 +177,14 @@ export type Database = {
       admin_update_user: {
         Args: { p_actor: string; p_user_id: string; p_name: string; p_role: Role; p_is_active: boolean };
         Returns: undefined;
+      };
+      hit_submit_rate_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number };
+        Returns: boolean;
+      };
+      purge_pending_shifts: {
+        Args: { p_shift_ids: string[]; p_cutoff: string };
+        Returns: number;
       };
     };
     Enums: Record<string, never>;

@@ -1,17 +1,9 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
-import { resolveQrToken, type QrEntry } from "@/lib/events/public";
-import { cn } from "@/lib/utils";
-
-const NOTICES: Record<Exclude<QrEntry["state"], "ready"> | "error", string> = {
-  invalid: "사용할 수 없는 QR입니다. 담당자에게 새 QR을 요청해 주세요.",
-  not_open: "아직 접수를 시작하지 않았습니다. 담당자에게 문의해 주세요.",
-  closed: "접수가 종료되었습니다.",
-  error: "지금은 확인할 수 없습니다. 잠시 후 QR을 다시 찍어 주세요.",
-};
+import { WORKER_NOTICES } from "@/components/worker/notices";
+import { StartButton } from "@/components/worker/start-button";
+import { resolveQrToken } from "@/lib/events/public";
 
 export default function Page({ params }: { params: Promise<{ token: string }> }) {
   return (
@@ -35,7 +27,7 @@ async function Entry({ params }: { params: Promise<{ token: string }> }) {
   });
 
   if (entry?.state !== "ready") {
-    return <p role="alert">{NOTICES[entry?.state ?? "error"]}</p>;
+    return <p role="alert">{WORKER_NOTICES[entry?.state ?? "error"]}</p>;
   }
 
   const { name, eventDate, workPlace, workTask } = entry.event;
@@ -56,9 +48,7 @@ async function Entry({ params }: { params: Promise<{ token: string }> }) {
           </div>
         ))}
       </dl>
-      <Link href={`/w/${token}/info`} className={cn(buttonVariants({ size: "lg" }), "w-full")}>
-        신청 시작
-      </Link>
+      <StartButton token={token} />
     </>
   );
 }

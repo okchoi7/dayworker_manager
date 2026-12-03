@@ -25,6 +25,8 @@ npm test          # Vitest 단위 테스트
 
 QR 접속 주소는 `APP_BASE_URL`로 정합니다(`lib/events/qr.ts`). 비우면 Vercel 운영 도메인을, 개발 환경에서는 `http://localhost:3000`을 쓰며, 둘 다 없는 운영 환경에서는 오류입니다.
 
+근로자 제출 세션 서명과 IP 해시에는 서버 전용 `SUBMIT_SESSION_SECRET`(32바이트 base64, 개인정보 키와 다른 값)을 씁니다. 기준값(세션 시간, 횟수 제한)은 `lib/submission/constants.ts`에 있습니다.
+
 `lib/utils.ts`의 `hasEnvVars`가 false이면 proxy의 인증 검사를 건너뛰고 UI는 설정 안내를 보여줍니다.
 
 ## 아키텍처
