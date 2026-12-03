@@ -13,5 +13,5 @@ export const PURGE_BATCH_SIZE = 100;
 export const RATE_LIMIT_MAX = 100;
 export const RATE_LIMIT_WINDOW_SECONDS = 10 * 60;
 
-/** 한 세션이 같은 구간에 인적사항을 제출할 수 있는 횟수 */
-export const INFO_RATE_LIMIT_SESSION_MAX = 10;
+/** 한 세션이 같은 구간에 한 단계(인적사항, 동의)를 제출할 수 있는 횟수 */
+export const STEP_RATE_LIMIT_SESSION_MAX = 10;

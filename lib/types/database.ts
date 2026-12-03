@@ -202,6 +202,18 @@ export type Database = {
         Args: { p_shift_ids: string[]; p_cutoff: string };
         Returns: number;
       };
+      record_consent: {
+        Args: {
+          p_shift_id: string;
+          p_event_id: string;
+          p_template_id: string;
+          p_item_results: ConsentItemResults;
+          p_ip: string | null;
+          p_user_agent: string | null;
+          p_signature_path: string;
+        };
+        Returns: "created" | "exists";
+      };
       submit_worker_info: {
         Args: {
           p_event_id: string;

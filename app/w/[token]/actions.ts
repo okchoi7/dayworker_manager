@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { after } from "next/server";
@@ -8,9 +9,11 @@ import { z } from "zod";
 import { WORKER_NOTICES } from "@/components/worker/notices";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
 import { findEventByToken, judgeEntry } from "@/lib/events/public";
+import { saveConsent } from "@/lib/submission/consent";
 import { saveWorkerInfo } from "@/lib/submission/info";
 import { purgeExpiredPending } from "@/lib/submission/purge";
 import {
+  checkConsentSubmitRate,
   checkInfoSubmitRate,
   checkSubmitRate,
   getClientIp,
@@ -22,6 +25,7 @@ import {
   requireSubmitSession,
 } from "@/lib/submission/session";
 import type { SubmitStep } from "@/lib/submission/steps";
+import { consentSubmitSchema } from "@/lib/validation/consent";
 import { workerInputSchema } from "@/lib/validation/worker-input";
 
 // 비로그인 근로자용. 직원 인증과 무관하며 QR 토큰이 유일한 접근 근거다.
@@ -96,6 +100,44 @@ export async function submitWorkerInfo(token: string, input: unknown): Promise<A
   } catch (error) {
     unstable_rethrow(error); // 단계 redirect 는 그대로 통과시킨다.
     logError("인적사항 제출 실패", error);
+    return fail("INTERNAL", "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  }
+}
+
+/** 개인정보 동의 제출: 세션 확인 -> 횟수 제한 -> 재검증 -> 서명과 동의 이력 저장. */
+export async function submitConsent(token: string, input: unknown): Promise<ActionResult> {
+  const expired = () => fail("INVALID_STATE", WORKER_NOTICES.expired);
+  try {
+    if (typeof token !== "string") return expired();
+
+    const access = await requireSubmitSession(token, "consent");
+    if (!access.ok) return fail("INVALID_STATE", WORKER_NOTICES[access.reason]);
+    if (!access.shiftId) return expired();
+
+    const requestHeaders = await headers();
+    const ip = getClientIp(requestHeaders);
+    if (!(await checkConsentSubmitRate(ip, access.eventId, access.sid))) {
+      return fail("RATE_LIMITED", "제출 시도가 많습니다. 잠시 후 다시 눌러 주세요.");
+    }
+
+    const parsed = consentSubmitSchema.safeParse(input);
+    if (!parsed.success) {
+      return fail("VALIDATION", "입력값을 확인해 주세요.", z.flattenError(parsed.error).fieldErrors);
+    }
+
+    const saved = await saveConsent({
+      eventId: access.eventId,
+      shiftId: access.shiftId,
+      input: parsed.data,
+      ip,
+      userAgent: requestHeaders.get("user-agent"),
+    });
+    // 보존된 동의 폼이 뒤로 가기에 다시 나오지 않게 클라이언트의 화면 캐시를 갱신한다.
+    if (saved.ok) refresh();
+    return saved;
+  } catch (error) {
+    unstable_rethrow(error); // 단계 redirect 는 그대로 통과시킨다.
+    logError("동의 제출 실패", error);
     return fail("INTERNAL", "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
 }

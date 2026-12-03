@@ -15,7 +15,11 @@ const mocks = vi.hoisted(() => ({
   advanceSubmitSession: vi.fn(),
   checkInfoSubmitRate: vi.fn(),
   saveWorkerInfo: vi.fn(),
+  checkConsentSubmitRate: vi.fn(),
+  saveConsent: vi.fn(),
+  refresh: vi.fn(),
 }));
+vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
@@ -25,6 +29,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/submission/info", () => ({ saveWorkerInfo: mocks.saveWorkerInfo }));
+vi.mock("@/lib/submission/consent", () => ({ saveConsent: mocks.saveConsent }));
 vi.mock("next/server", () => ({ after: mocks.after }));
 vi.mock("@/lib/events/public", () => ({
   findEventByToken: mocks.findEventByToken,
@@ -38,12 +43,13 @@ vi.mock("@/lib/submission/session", () => ({
 }));
 vi.mock("@/lib/submission/rate-limit", () => ({
   checkInfoSubmitRate: mocks.checkInfoSubmitRate,
+  checkConsentSubmitRate: mocks.checkConsentSubmitRate,
   checkSubmitRate: mocks.checkSubmitRate,
   getClientIp: () => "ip",
 }));
 vi.mock("@/lib/submission/purge", () => ({ purgeExpiredPending: mocks.purgeExpiredPending }));
 
-import { startSubmission, submitWorkerInfo } from "./actions";
+import { startSubmission, submitConsent, submitWorkerInfo } from "./actions";
 
 const token = "t".repeat(43);
 
@@ -202,6 +208,86 @@ describe("submitWorkerInfo", () => {
     expect(await submitWorkerInfo(token, input)).toMatchObject(code("INTERNAL"));
     const logged = JSON.stringify(log.mock.calls);
     for (const raw of [token, "900101", "012-345-678901"]) expect(logged).not.toContain(raw);
+    log.mockRestore();
+  });
+});
+
+describe("submitConsent", () => {
+  const input = {
+    templateId: "3f0c2b9e-6a1d-4c8e-9b7a-1d2e3f4a5b6c",
+    itemResults: { ga: true },
+    signature: "data:image/png;base64,AAAA",
+  };
+
+  beforeEach(() => {
+    mocks.requireSubmitSession.mockResolvedValue({
+      ok: true,
+      eventId: "event-1",
+      sid: "sid-1",
+      shiftId: "shift-1",
+    });
+    mocks.checkConsentSubmitRate.mockResolvedValue(true);
+    mocks.saveConsent.mockResolvedValue({ ok: true, data: undefined });
+  });
+
+  it("세션의 근무 건에 저장한다. 요청 본문의 근무 건 값은 쓰지 않는다", async () => {
+    const result = await submitConsent(token, { ...input, shiftId: "other", eventId: "other" });
+    expect(result).toEqual({ ok: true, data: undefined });
+    expect(mocks.requireSubmitSession).toHaveBeenCalledWith(token, "consent");
+    expect(mocks.checkConsentSubmitRate).toHaveBeenCalledWith("ip", "event-1", "sid-1");
+    expect(mocks.saveConsent).toHaveBeenCalledWith({
+      eventId: "event-1",
+      shiftId: "shift-1",
+      input,
+      ip: "ip",
+      userAgent: null,
+    });
+    expect(mocks.refresh).toHaveBeenCalled();
+  });
+
+  it("저장에 실패하면 화면을 갱신하지 않는다", async () => {
+    mocks.saveConsent.mockResolvedValue({ ok: false, error: { code: "CONFLICT", message: "m" } });
+    expect(await submitConsent(token, input)).toMatchObject(code("CONFLICT"));
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ ok: false, reason: "expired" }],
+    [{ ok: true, eventId: "event-1", sid: "sid-1" }],
+  ])("세션이나 근무 건이 없으면 저장하지 않는다 %j", async (access) => {
+    mocks.requireSubmitSession.mockResolvedValue(access);
+    expect(await submitConsent(token, input)).toMatchObject(code("INVALID_STATE"));
+    expect(mocks.saveConsent).not.toHaveBeenCalled();
+  });
+
+  it("단계 redirect 는 그대로 통과시킨다", async () => {
+    mocks.requireSubmitSession.mockRejectedValue(new Error("REDIRECT /info"));
+    await expect(submitConsent(token, input)).rejects.toThrow("REDIRECT /info");
+  });
+
+  it("횟수를 넘으면 저장하지 않는다", async () => {
+    mocks.checkConsentSubmitRate.mockResolvedValue(false);
+    expect(await submitConsent(token, input)).toMatchObject(code("RATE_LIMITED"));
+    expect(mocks.saveConsent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["templateId", "x"],
+    ["itemResults", { ga: "yes" }],
+    ["signature", "data:image/jpeg;base64,AAAA"],
+    ["signature", `data:image/png;base64,${"A".repeat(280_000)}`],
+  ])("잘못된 %s 는 저장하지 않는다", async (field, value) => {
+    const result = await submitConsent(token, { ...input, [field]: value });
+    expect(result).toMatchObject(code("VALIDATION"));
+    expect(mocks.saveConsent).not.toHaveBeenCalled();
+  });
+
+  it("예외는 INTERNAL 이고 토큰과 서명을 기록하지 않는다", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.saveConsent.mockRejectedValue(new Error("실패"));
+    expect(await submitConsent(token, input)).toMatchObject(code("INTERNAL"));
+    const logged = JSON.stringify(log.mock.calls);
+    for (const raw of [token, input.signature]) expect(logged).not.toContain(raw);
     log.mockRestore();
   });
 });

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => {
 });
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: mocks.createServiceClient }));
 
-import { checkInfoSubmitRate, checkSubmitRate, getClientIp } from "./rate-limit";
+import { checkConsentSubmitRate, checkInfoSubmitRate, checkSubmitRate, getClientIp } from "./rate-limit";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -71,5 +71,16 @@ describe("checkInfoSubmitRate", () => {
     mocks.rpc.mockResolvedValue({ data: false, error: null });
     expect(await checkInfoSubmitRate("ip", "event-1", "sid-1")).toBe(false);
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("checkConsentSubmitRate", () => {
+  it("인적사항 제출과 다른 키로 세션 10회, 행사+IP 100회를 센다", async () => {
+    await checkInfoSubmitRate("ip", "event-1", "sid-1");
+    expect(await checkConsentSubmitRate("ip", "event-1", "sid-1")).toBe(true);
+
+    const args = mocks.rpc.mock.calls.map((call) => call[1]);
+    expect(args.map((a) => a.p_limit)).toEqual([10, 100, 10, 100]);
+    expect(new Set(args.map((a) => a.p_key)).size).toBe(4);
   });
 });
