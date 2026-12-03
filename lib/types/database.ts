@@ -166,7 +166,24 @@ export type Database = {
       consents: Table<ConsentRow>;
       contract_templates: Table<ContractTemplateRow>;
       contracts: Table<ContractRow>;
-      shifts: Table<ShiftRow>;
+      shifts: Omit<Table<ShiftRow>, "Relationships"> & {
+        Relationships: [
+          {
+            foreignKeyName: "shifts_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shifts_worker_id_fkey";
+            columns: ["worker_id"];
+            isOneToOne: false;
+            referencedRelation: "workers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       payroll_weeks: Table<PayrollWeekRow>;
       payroll_items: Table<PayrollItemRow>;
       audit_logs: Table<AuditLogRow>;
@@ -193,6 +210,22 @@ export type Database = {
       admin_update_user: {
         Args: { p_actor: string; p_user_id: string; p_name: string; p_role: Role; p_is_active: boolean };
         Returns: undefined;
+      };
+      closed_week_ranges: {
+        Args: { p_from: string; p_to: string };
+        Returns: { week_start: string; week_end: string }[];
+      };
+      save_shift_hours: {
+        Args: {
+          p_rows: {
+            shift_id: string;
+            updated_at: string;
+            actual_start: string;
+            actual_end: string;
+            break_minutes: number;
+          }[];
+        };
+        Returns: number;
       };
       hit_submit_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number };

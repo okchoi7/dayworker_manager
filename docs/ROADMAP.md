@@ -278,13 +278,28 @@
 
 **목표**: 연회 담당자가 행사 종료 후 실근무시간을 입력/수정한다.
 
-- **Task 015: 근무시간 조회 및 입력 페이지** (F005, F013) [U-08 의존]
-  - [ ] 조회 조건: 행사 또는 근무주간, 근무자 목록(이름, 마스킹 연락처, 신청 시작/종료)
-  - [ ] 실근무 시작/종료, 휴게시간(분) 입력, 근무시간 합계 자동 표시, 신청 시간 기본값 채움 및 일괄 적용
-  - [ ] 서버 저장 시 검증(종료 > 시작, 휴게시간 범위), shift 상태 `submitted → hours_entered`
-  - [ ] 행사가 closed일 때만 입력 허용(U-08 가정), 마감된 주차는 읽기 전용
-  - [ ] Playwright MCP: 일괄 적용 후 저장, 마감 주차 읽기 전용, open 행사 입력 차단
-  - [ ] 완료 기준: 저장 후 목록 유지, 입력자(`hours_entered_by`) 기록
+- **Task 015: 근무시간 조회 및 입력 페이지** ✅ (F005, F013) [U-08 의존]
+  - [x] 조회 조건: 행사 또는 근무주간, 근무자 목록(이름, 마스킹 연락처, 신청 시작/종료)
+  - [x] 실근무 시작/종료, 휴게시간(분) 입력, 근무시간 합계 자동 표시, 신청 시간 기본값 채움 및 일괄 적용
+  - [x] 서버 저장 시 검증(종료 > 시작, 휴게시간 범위), shift 상태 `submitted → hours_entered`
+  - [x] 행사가 closed일 때만 입력 허용(U-08 가정), 마감된 주차는 읽기 전용
+  - [x] Playwright MCP: 일괄 적용 후 저장, 마감 주차 읽기 전용, open 행사 입력 차단
+  - [x] 완료 기준: 저장 후 목록 유지, 입력자(`hours_entered_by`) 기록
+  - 확정한 가정: 신청 시간은 자동이 아니라 '신청 시간 채우기' 버튼으로 빈 건에만 채움. 휴게 기본값은 총 8시간 이상 60분, 미만 30분(총 시간 이상이면 0). 실근무 시각은 30분 단위이며 종료가 시작보다 이르면 다음 날. 급여 반영(`calculated`) 건도 마감 전이면 수정 가능하고 `hours_entered`로 돌아감. 목록은 최대 500건, 저장은 한 번에 200건(원자적)
+  - 변경 요약: `supabase/migrations/20260101001500_shift_hours.sql`(dvnqzn 적용: `closed_week_ranges`, `save_shift_hours`, `guard_shifts_update`에 `EVENT_NOT_CLOSED`/`SHIFT_HOURS_INVALID`와 입력자 강제), `lib/payroll/week.ts`, `lib/work-hours/{calc,draft,queries,service}.ts`, `lib/validation/shift-hours.ts`, `app/(staff)/work-hours/{page,actions}`, `components/staff/work-hours/*`, `legalBreakMinutes` 분리, `shifts` 타입에 `Relationships` 추가
+  - 테스트 체크리스트(Playwright, dvnqzn 설정의 운영 빌드)
+    - [x] 신청 시간 채우기, 덮어쓰기 확인 후 일괄 적용, 저장, 새로 고침 유지, DB의 시각/상태/입력자 확인
+    - [x] 자정 넘김 저장, 휴게 초과와 같은 시각 입력의 오류 표시 및 저장 차단
+    - [x] open 행사와 마감 주차의 읽기 전용, 직접 REST 수정 거부(`EVENT_NOT_CLOSED`, `PAYROLL_WEEK_CLOSED`, `SHIFT_HOURS_INVALID`)
+    - [x] 두 탭 충돌 안내, 충돌한 건만 최신 값으로 바뀌고 나머지 입력 유지
+    - [x] 주간 조회의 여러 행사 표시, 빈 주, 잘못된 날짜/행사 주소, 조회 대상 변경 시 입력 초기화, 390px에서 페이지 가로 넘침 없음
+    - [x] hr 403, 비로그인 리디렉션, hr의 Server Action 직접 호출과 REST 수정 거부, 비로그인 REST 거부
+    - [x] 화면 응답과 서버 로그에 연락처 원문 없음, `pending` 건 미표시
+  - 검증: tsc, lint, build, vitest 521건, 롤백 SQL, 위 체크리스트. 임시 계정과 데이터는 삭제
+  - 미검증: 200건 초과 분할 저장과 500건 초과 안내(500건 상한은 단위 테스트), 저장 중 행사 재오픈 같은 동시 실행 경합
+  - 후속 확인(Task 017): 주차 라벨("11월 2주차")은 `lib/payroll/week.ts`에 추가
+  - 후속 확인(Task 018): `hr`에는 `shifts` UPDATE RLS 정책이 없어 `calculated` 전환에 별도 처리(전용 함수 등)가 필요. 급여 반영 건을 연회에서 수정하면 `payroll_items`는 이전 값으로 남으므로 재계산 안내 필요
+  - 알려진 문제(기존): `next start` 로그의 `Date.now()` prerender 오류가 `/work-hours`에서도 출력됨
 
 - **Task 016: 근무자 계약서 열람 연동** (F015) [U-08 의존]
   - [ ] 근무시간 입력 페이지에서 근로자별 서명 계약서 열람(서명 URL, 짧은 만료)
