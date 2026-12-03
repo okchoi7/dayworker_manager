@@ -47,7 +47,7 @@ export async function listClosedWeeks(client: Client): Promise<ClosedWeek[]> {
 export async function loadPaymentSource(client: Client, weekStart: string) {
   const { data: week, error } = await client
     .from("payroll_weeks")
-    .select("id, week_start, week_end")
+    .select("id, week_start, week_end, closed_at")
     .eq("week_start", weekStart)
     .eq("status", "closed")
     .maybeSingle();
@@ -59,7 +59,9 @@ export async function loadPaymentSource(client: Client, weekStart: string) {
       (from, to) =>
         client
           .from("payroll_items")
-          .select("worker_id, net_pay, workers(name, account_holder, banks(name))")
+          .select(
+            "worker_id, net_pay, day_hours, overtime_hours, gross_pay, employment_insurance, deduction, workers(name, account_holder, banks(name))",
+          )
           .eq("payroll_week_id", week.id)
           .order("id")
           .range(from, to),
@@ -71,6 +73,14 @@ export async function loadPaymentSource(client: Client, weekStart: string) {
   const memo = setting.data?.value;
 
   return { week, items, memo: typeof memo === "string" ? memo : "" };
+}
+
+/** 화면과 지급 파일의 행 순서: 이름, 같으면 근로자 id */
+export function compareByName(
+  a: { name: string; workerId: string },
+  b: { name: string; workerId: string },
+): number {
+  return a.name.localeCompare(b.name, "ko") || a.workerId.localeCompare(b.workerId);
 }
 
 export type PaymentRow = {
@@ -88,6 +98,8 @@ export type PaymentWeekView = {
   weekStart: string;
   weekEnd: string;
   label: string;
+  /** 마감 시각. 내려받을 때 화면을 본 뒤 다시 마감됐는지 확인한다. */
+  closedAt: string;
   /** 입금계좌표시내용. 설정이 없으면 빈 문자열 */
   memo: string;
   rows: PaymentRow[];
@@ -128,12 +140,14 @@ export async function getPaymentWeek(
         accountHolder: item.workers.account_holder,
       };
     })
-    .sort((a, b) => a.name.localeCompare(b.name, "ko") || a.workerId.localeCompare(b.workerId));
+    .sort(compareByName);
 
   return {
     weekStart: week.week_start,
     weekEnd: week.week_end,
     label: weekLabel(week.week_start),
+    // 마감 주차는 closed_at 이 항상 있다(DB 가드).
+    closedAt: week.closed_at ?? "",
     memo,
     rows,
     headcount: rows.length,

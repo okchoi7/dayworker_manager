@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { Forbidden } from "@/components/auth/forbidden";
+import { DownloadButton } from "@/components/staff/payments/download-button";
 import { PaymentTable } from "@/components/staff/payments/payment-table";
 import { QueryForm } from "@/components/staff/payments/query-form";
 import { formatWon } from "@/components/staff/payroll/format";
@@ -30,6 +31,16 @@ export default async function Page({
 
   const note = "text-sm text-muted-foreground";
   const failed = weeks === undefined || view === undefined;
+  // 서버(exportPaymentWeek)도 같은 조건으로 거부한다.
+  const blockedReason =
+    view &&
+    (!view.memo.trim()
+      ? "입금계좌표시내용이 없어 파일을 내려받을 수 없습니다."
+      : view.rows.some((row) => row.bankName === null)
+        ? "은행이 등록되지 않은 근로자가 있어 파일을 내려받을 수 없습니다."
+        : view.rows.some((row) => row.accountMasked === null)
+          ? "계좌번호를 확인할 수 없는 근로자가 있어 파일을 내려받을 수 없습니다."
+          : null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,10 +87,18 @@ export default async function Page({
                   계좌번호를 확인할 수 없는 근로자가 있습니다. 이체 전에 관리자에게 확인해 주세요.
                 </p>
               )}
+              {/* key에 마감 시각을 넣지 않는다. 재마감으로 거부한 안내가 갱신 때 사라진다. */}
+              <DownloadButton
+                key={view.weekStart}
+                weekStart={view.weekStart}
+                closedAt={view.closedAt}
+                blockedReason={blockedReason || null}
+              />
               <PaymentTable view={view} />
               <p className={note}>
-                계좌번호는 뒤 4자리만 표시합니다. 은행, 계좌번호, 예금주, 입금계좌표시내용은 현재
-                등록된 값입니다. 조회 기록은 감사 로그에 남습니다.
+                화면의 계좌번호는 뒤 4자리만 표시합니다. 다운로드 파일에는 전체 계좌번호가
+                포함됩니다. 은행, 계좌번호, 예금주, 입금계좌표시내용은 현재 등록된 값입니다. 조회와
+                다운로드 기록은 감사 로그에 남습니다.
               </p>
             </>
           )}

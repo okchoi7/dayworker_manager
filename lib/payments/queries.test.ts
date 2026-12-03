@@ -41,7 +41,13 @@ beforeEach(() => {
   }));
 });
 
-const week = { id: "pw1", week_start: "2026-11-09", week_end: "2026-11-15", status: "closed" };
+const week = {
+  id: "pw1",
+  week_start: "2026-11-09",
+  week_end: "2026-11-15",
+  status: "closed",
+  closed_at: "2026-11-20T01:00:00.123456+00:00",
+};
 
 const item = (id: string, name: string, netPay: number, bank: string | null = "국민은행") => ({
   worker_id: id,
@@ -116,6 +122,7 @@ describe("getPaymentWeek", () => {
       weekStart: "2026-11-09",
       weekEnd: "2026-11-15",
       label: "11월 2주차",
+      closedAt: "2026-11-20T01:00:00.123456+00:00",
       memo: "호텔 일용직",
       headcount: 2,
       totalNetPay: 120000,
