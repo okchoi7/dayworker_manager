@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { PayrollWeekStatus } from "@/lib/domain/status";
 import { maskPhone } from "@/lib/security/mask";
+import { readAll } from "@/lib/supabase/read-all";
 import type { Database } from "@/lib/types/database";
 
 import { recalcWorkerIds } from "./close";
@@ -21,25 +22,13 @@ import { weekLabel, weekRangeOf, type WeekRange } from "./week";
 
 type Client = SupabaseClient<Database>;
 
-// API 응답 상한(기본 1000)에 잘려 일부만 계산하지 않도록 나눠 읽는다.
-const PAGE_SIZE = 500;
-
 const SHIFT_COLUMNS =
   "id, worker_id, work_date, status, actual_start, actual_end, break_minutes, updated_at, workers(name, phone)";
 const ITEM_COLUMNS =
   "id, updated_at, worker_id, day_hours, night_hours, overtime_hours, holiday_hours, base_pay, weekly_holiday_pay, night_pay, overtime_pay, holiday_pay, gross_pay, employment_insurance, deduction, net_pay, applied_wage, applied_ins_rate, is_manually_edited";
 
-async function readAll<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await page(from, from + PAGE_SIZE - 1);
-    if (error || !data) throw new Error("급여 계산 자료를 불러오지 못했습니다.");
-    rows.push(...data);
-    if (data.length < PAGE_SIZE) return rows;
-  }
-}
+const readRows = <T>(page: Parameters<typeof readAll<T>>[0]) =>
+  readAll(page, "급여 계산 자료를 불러오지 못했습니다.");
 
 export type MissingShift = {
   shiftId: string;
@@ -72,7 +61,7 @@ export async function loadPayrollSource(client: Client, date: string): Promise<P
 
   const [weekResult, shiftRows, wageRates, insuranceRates, holidayRows] = await Promise.all([
     client.from("payroll_weeks").select("id, status, closed_at, reopen_reason").eq("week_start", week.start).maybeSingle(),
-    readAll((from, to) =>
+    readRows((from, to) =>
       client
         .from("shifts")
         .select(SHIFT_COLUMNS)
@@ -82,7 +71,7 @@ export async function loadPayrollSource(client: Client, date: string): Promise<P
         .order("id")
         .range(from, to),
     ),
-    readAll((from, to) =>
+    readRows((from, to) =>
       client
         .from("wage_rates")
         .select("effective_from, hourly_wage")
@@ -90,7 +79,7 @@ export async function loadPayrollSource(client: Client, date: string): Promise<P
         .order("effective_from")
         .range(from, to),
     ),
-    readAll((from, to) =>
+    readRows((from, to) =>
       client
         .from("insurance_rates")
         .select("effective_from, rate")
@@ -98,7 +87,7 @@ export async function loadPayrollSource(client: Client, date: string): Promise<P
         .order("effective_from")
         .range(from, to),
     ),
-    readAll((from, to) =>
+    readRows((from, to) =>
       client
         .from("public_holidays")
         .select("holiday_date")
@@ -112,7 +101,7 @@ export async function loadPayrollSource(client: Client, date: string): Promise<P
 
   const payrollWeek = weekResult.data;
   const items = payrollWeek
-    ? await readAll((from, to) =>
+    ? await readRows((from, to) =>
         client
           .from("payroll_items")
           .select(ITEM_COLUMNS)

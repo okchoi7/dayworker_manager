@@ -161,7 +161,17 @@ export type Database = {
       public_holidays: Table<PublicHolidayRow>;
       app_settings: Table<AppSettingRow>;
       events: Table<EventRow>;
-      workers: Table<WorkerRow>;
+      workers: Omit<Table<WorkerRow>, "Relationships"> & {
+        Relationships: [
+          {
+            foreignKeyName: "workers_bank_id_fkey";
+            columns: ["bank_id"];
+            isOneToOne: false;
+            referencedRelation: "banks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       consent_templates: Table<ConsentTemplateRow>;
       consents: Table<ConsentRow>;
       contract_templates: Table<ContractTemplateRow>;
@@ -185,7 +195,17 @@ export type Database = {
         ];
       };
       payroll_weeks: Table<PayrollWeekRow>;
-      payroll_items: Table<PayrollItemRow>;
+      payroll_items: Omit<Table<PayrollItemRow>, "Relationships"> & {
+        Relationships: [
+          {
+            foreignKeyName: "payroll_items_worker_id_fkey";
+            columns: ["worker_id"];
+            isOneToOne: false;
+            referencedRelation: "workers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_logs: Table<AuditLogRow>;
       message_logs: Omit<Table<MessageLogRow>, "Relationships"> & {
         Relationships: [
