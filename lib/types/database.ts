@@ -160,7 +160,16 @@ export type Database = {
       message_logs: Table<MessageLogRow>;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      admin_create_profile: {
+        Args: { p_actor: string; p_user_id: string; p_name: string; p_role: Role };
+        Returns: undefined;
+      };
+      admin_update_user: {
+        Args: { p_actor: string; p_user_id: string; p_name: string; p_role: Role; p_is_active: boolean };
+        Returns: undefined;
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

@@ -135,10 +135,14 @@
 - **Task 006: 사용자 권한 관리 페이지** (F011, F014)
   - [ ] 사용자 목록(이름, 이메일, 역할, 상태), 역할별 접근 가능 프로그램 표시
   - [ ] 사용자 초대/등록(service role의 Auth Admin API, 서버 전용), 역할 지정은 `app_metadata.role`과 `profiles` 동기화
-  - [ ] 계정 비활성화, 권한 변경 시 `audit_logs` 기록
-  - [ ] 마지막 ADMIN 비활성화/강등 방지
+  - [x] 계정 비활성화, 권한 변경 시 `audit_logs` 기록
+  - [x] 마지막 ADMIN 비활성화/강등 방지
   - [ ] Playwright MCP: 사용자 등록 → 역할 변경 → 비활성화 → 로그인 차단 플로우
   - [ ] 완료 기준: ADMIN 외에는 접근 불가, 변경 이력이 감사 로그에 남음
+  - 진행 상황(구현 완료, UI 저장 흐름 검증 대기): `supabase/migrations/20260101000500_user_admin.sql`(`has_role`이 JWT와 `profiles.role` 일치 확인, `admin_create_profile`/`admin_update_user`, `profiles` 직접 쓰기 제거), `lib/users/service.ts`, `app/(staff)/admin/users/{page,actions}`, `components/staff/users/*`. 초대 메일 대신 임시 비밀번호로 직접 등록, 본인 역할 변경/비활성화 차단, 재활성화 포함
+  - 검증됨: tsc, lint, build, vitest 78건, 롤백 SQL(마지막 ADMIN, 직접 쓰기 거부, 감사 로그), Playwright(비로그인 리디렉션, 비관리자 403, 로그인 중 역할 변경/비활성화 즉시 차단, 직접 API 403). 역할 변경과 비활성화는 DB 함수를 SQL로 호출해 확인
+  - 남은 검증: `SUPABASE_SERVICE_ROLE_KEY` 설정 후 UI에서 목록 조회 → 등록 → 역할 변경 → 비활성화
+  - 후속 확인: `.env.local`의 URL/키를 마이그레이션 대상 프로젝트로 통일, 첫 관리자 계정 생성(`app_metadata.role`+`profiles` 행). 개발 서버에서 직원 라우트의 `Date.now()` prerender 오류 발생(Task 006 이전 `session.ts`로도 재현)
 
 - **Task 007: 코드 관리 페이지** (F012) [U-09 의존]
   - [ ] 시급(적용 시작일, 이력 유지), 고용보험 요율(적용 시작일, 이력 유지) 등록/조회

@@ -7,6 +7,7 @@ export const AUDIT_ACTIONS = [
   "payroll.reopen",
   "user.role_change",
   "user.deactivate",
+  "user.activate",
   "user.create",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

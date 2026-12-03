@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { ROLES } from "@/lib/domain/roles";
-import { NAV_ITEMS, ROLE_HOME, canAccess, getNavItemsForRole } from "./permissions";
+import {
+  NAV_ITEMS,
+  ROLE_HOME,
+  canAccess,
+  getNavItemsForRole,
+  getProgramsForRole,
+} from "./permissions";
 
 describe("ROLE_HOME", () => {
   it("역할별 첫 화면", () => {
@@ -14,6 +20,17 @@ describe("ROLE_HOME", () => {
   });
   it("첫 화면은 해당 역할이 접근 가능해야 한다", () => {
     for (const role of ROLES) expect(canAccess(role, ROLE_HOME[role])).toBe(true);
+  });
+});
+
+describe("getProgramsForRole", () => {
+  const ids = (role: Parameters<typeof getProgramsForRole>[0]) =>
+    getProgramsForRole(role).map((p) => p.id);
+  it("U-01 가정의 역할별 프로그램, 중복 없이 ID 순", () => {
+    expect(ids("banquet")).toEqual(["002", "003"]);
+    expect(ids("hr")).toEqual(["004", "006"]);
+    expect(ids("finance")).toEqual(["005", "006"]);
+    expect(ids("admin")).toEqual(["000", "001", "002", "003", "004", "005", "006"]);
   });
 });
 

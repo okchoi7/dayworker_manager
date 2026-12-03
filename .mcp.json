@@ -22,7 +22,7 @@
       "command": "node",
       "args": ["C:/Workspace/mcp-shrimp-task-manager/dist/index.js"],
       "env": {
-        "DATA_DIR": "C:/Workspace/nextjs-supabase-dwm/shrimp_data",
+        "DATA_DIR": "C:/Workspace/dayworker_manager/shrimp_data",
         "TEMPLATES_USE": "en",
         "ENABLE_GUI": "true"
       }

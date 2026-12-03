@@ -1,13 +1,14 @@
 import "server-only";
 import { cache } from "react";
 
-import { isRole, type Role } from "@/lib/domain/roles";
+import type { Role } from "@/lib/domain/roles";
 import { createClient } from "@/lib/supabase/server";
+import { resolveRole } from "./resolve-role";
 
 export type StaffSession = {
   userId: string;
   email: string | null;
-  /** JWT app_metadata.role. 없거나 유효하지 않으면 null */
+  /** JWT app_metadata.role. profiles.role과 다르거나 유효하지 않으면 null */
   role: Role | null;
   name: string | null;
   isActive: boolean;
@@ -15,7 +16,7 @@ export type StaffSession = {
 
 /**
  * 현재 직원 세션(요청 단위 캐시). 비로그인이면 null.
- * 역할은 사용자가 수정할 수 없는 app_metadata.role에서만 읽는다.
+ * 역할은 사용자가 수정할 수 없는 app_metadata.role에서 읽고 profiles.role과 대조한다.
  */
 export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
   const supabase = await createClient();
@@ -27,16 +28,16 @@ export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("is_active, name")
+    .select("is_active, name, role")
     .eq("user_id", claims.sub)
     .maybeSingle();
 
-  const row = profile as { is_active: boolean; name: string } | null;
+  const row = profile as { is_active: boolean; name: string; role: string } | null;
 
   return {
     userId: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
-    role: isRole(appRole) ? appRole : null,
+    role: resolveRole(appRole, row?.role),
     name: row?.name ?? null,
     isActive: row?.is_active === true,
   };

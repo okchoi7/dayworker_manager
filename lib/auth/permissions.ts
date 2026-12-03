@@ -1,7 +1,7 @@
 // 역할-메뉴 매핑의 단일 출처 (U-01 임시 가정, PRD 3장).
 // 확정 시 이 파일의 상수만 수정한다.
 
-import type { ProgramId, Role } from "@/lib/domain/roles";
+import { PROGRAM_LABELS, type ProgramId, type Role } from "@/lib/domain/roles";
 
 export type { Role } from "@/lib/domain/roles";
 
@@ -25,6 +25,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 export function getNavItemsForRole(role: Role): NavItem[] {
   return NAV_ITEMS.filter((item) => item.roles.includes(role));
+}
+
+/** 역할이 접근할 수 있는 프로그램 목록(NAV_ITEMS 기준, 프로그램 ID 순) */
+export function getProgramsForRole(role: Role): { id: ProgramId; label: string }[] {
+  const ids = new Set(getNavItemsForRole(role).map((item) => item.programId));
+  return [...ids].sort().map((id) => ({ id, label: PROGRAM_LABELS[id] }));
 }
 
 /** 로그인 후 역할별 첫 화면 */
