@@ -3,11 +3,18 @@ import { z } from "zod";
 import { Forbidden } from "@/components/auth/forbidden";
 import { PayrollTable } from "@/components/staff/payroll/payroll-table";
 import { QueryForm } from "@/components/staff/payroll/query-form";
+import { WeekActions } from "@/components/staff/payroll/week-actions";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/guards";
 import { PAYROLL_WEEK_STATUS_LABELS } from "@/lib/domain/status";
-import { getPayrollWeek } from "@/lib/payroll/queries";
+import { getPayrollWeek, getReopenWarnings } from "@/lib/payroll/queries";
 import { createClient } from "@/lib/supabase/server";
+
+const closedAtFormat = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  dateStyle: "long",
+  timeStyle: "short",
+});
 
 export default async function Page({
   searchParams,
@@ -24,6 +31,13 @@ export default async function Page({
   const view = valid
     ? await getPayrollWeek(await createClient(), weekParam).catch(() => undefined)
     : null;
+
+  const isAdmin = session.role === "admin";
+  // 마감 취소 경고는 취소할 수 있는 admin 에게만 필요하다.
+  const warnings =
+    isAdmin && view?.status === "closed" && view.weekId
+      ? await getReopenWarnings(await createClient(), view.weekId).catch(() => null)
+      : null;
 
   const note = "text-sm text-muted-foreground";
   const box = "rounded-lg border bg-muted/50 p-3 text-sm";
@@ -58,8 +72,36 @@ export default async function Page({
           </div>
 
           {view.status === "closed" && (
-            <p className={box}>마감된 주차입니다. 급여와 근무시간을 수정할 수 없습니다.</p>
+            <p className={box}>
+              마감된 주차입니다. 급여와 근무시간을 수정할 수 없습니다.
+              {view.closedAt && ` 마감 일시: ${closedAtFormat.format(new Date(view.closedAt))}`}
+            </p>
           )}
+          {view.status === "draft" && view.reopenReason && (
+            <p className={box}>마감이 취소된 적이 있습니다. 최근 취소 사유: {view.reopenReason}</p>
+          )}
+          <WeekActions
+            // 마감과 취소로 상태가 바뀌어도 안내가 남도록 조회 대상으로만 새로 만든다.
+            // 형제인 PayrollTable 과 key 가 겹치면 화면이 중복되므로 접두어를 붙인다.
+            key={`actions-${view.week.start}`}
+            weekStart={view.week.start}
+            status={view.status}
+            weekId={view.weekId}
+            closedAt={view.closedAt}
+            version={view.version}
+            isAdmin={isAdmin}
+            headcount={view.rows.filter((row) => row.stored).length}
+            netTotal={view.rows.reduce((sum, row) => sum + (row.stored?.net_pay ?? 0), 0)}
+            recalcNames={view.rows
+              .filter((row) => view.recalcWorkerIds.includes(row.workerId))
+              .map((row) => row.name)}
+            missingNames={view.missing.map((row) => `${row.name}(${row.workDate})`)}
+            manualChangedNames={view.rows
+              .filter((row) => row.state === "manual" && row.sourceChanged)
+              .map((row) => row.name)}
+            overlapNames={overlapped.map((row) => row.name)}
+            warnings={warnings}
+          />
           {view.missing.length > 0 && (
             <div role="alert" className="rounded-lg border border-destructive/50 p-3 text-sm">
               <p className="font-medium text-destructive">

@@ -157,7 +157,8 @@ export function PayrollTable({
             근무시간 미입력 {missingCount}건은 계산에서 제외됩니다.
           </span>
         )}
-        {message && (
+        {/* 마감된 뒤에는 이전 계산, 저장 안내를 숨기고 오류만 남긴다. */}
+        {message && (!closed || message.error) && (
           <p
             role={message.error ? "alert" : "status"}
             className={message.error ? "text-destructive" : undefined}

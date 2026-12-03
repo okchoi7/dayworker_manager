@@ -325,7 +325,7 @@
 
 ---
 
-### Phase 6: 급여 계산 및 마감
+### Phase 6: 급여 계산 및 마감 ✅
 
 **목표**: 인사 담당자가 주 단위로 급여를 자동 계산, 수정, 마감하고 관리자가 마감을 취소할 수 있다. 가정이 많은 영역이므로 계산 로직을 순수 함수로 분리하고 테스트로 고정한다.
 
@@ -365,13 +365,28 @@
   - 후속 확인(Task 019): 마감은 DB에서 주차 행을 잠근 뒤 처리해야 계산과 순서가 맞음. 미입력(`submitted`) 건이나 '재계산 필요' 항목이 있는 주차의 마감을 막을지 결정(마감 주차에도 상태 배지는 계속 표시됨). 마감 취소 때 근무 건을 `hours_entered`로 되돌리면 전 항목이 '재계산 필요'가 됨
   - 알려진 문제(기존): `next start` 로그의 `Date.now()` prerender 오류가 `/payroll`에서도 출력됨
 
-- **Task 019: 마감 확정 및 마감 취소** (F007, F014) [U-13 의존]
-  - [ ] 마감 확정: 상태 `closed`, `closed_by/closed_at` 기록, 이후 급여 수정/근무시간 입력 잠금(서버와 RLS 모두)
-  - [ ] 마감 취소: ADMIN 전용, 사유 필수, `reopened_by/reopen_reason` 기록, shift 상태 되돌림
-  - [ ] 이미 지급/발송된 이력이 있으면 경고 표시(U-13 가정: 이력 유지)
-  - [ ] 마감/마감취소를 `audit_logs`에 기록
-  - [ ] Playwright MCP: 마감 후 수정 시도 차단(UI와 직접 API), 인사 역할에는 취소 버튼 미노출, ADMIN 취소 후 재수정 가능
-  - [ ] 완료 기준: 마감된 `payroll_items`는 어떤 경로로도 UPDATE 불가
+- **Task 019: 마감 확정 및 마감 취소** ✅ (F007, F014) [U-13 의존]
+  - [x] 마감 확정: 상태 `closed`, `closed_by/closed_at` 기록, 이후 급여 수정/근무시간 입력 잠금(서버와 RLS 모두)
+  - [x] 마감 취소: ADMIN 전용, 사유 필수, `reopened_by/reopen_reason` 기록, shift 상태 되돌림
+  - [x] 이미 지급/발송된 이력이 있으면 경고 표시(U-13 가정: 이력 유지)
+  - [x] 마감/마감취소를 `audit_logs`에 기록
+  - [x] Playwright MCP: 마감 후 수정 시도 차단(UI와 직접 API), 인사 역할에는 취소 버튼 미노출, ADMIN 취소 후 재수정 가능
+  - [x] 완료 기준: 마감된 `payroll_items`는 어떤 경로로도 UPDATE 불가
+  - 확정한 가정: 미계산, '재계산 필요', 급여에 반영하지 않은 근무 건이 있으면 마감을 막음. 근무시간 미입력 건은 확인란 체크 후 마감 허용(서명 후 불참한 건은 직원이 삭제할 수 없음). 수기 수정 건의 근무 정보 변경과 근무시간 겹침은 경고만 함. 상태 변경은 DB 함수로만 하고 `payroll_weeks` 직접 UPDATE 권한은 회수
+  - 변경 요약: `supabase/migrations/20260101001700_payroll_close.sql`(dvnqzn 적용: `close_payroll_week`, `reopen_payroll_week`, 상태 감사 트리거), `lib/payroll/{close,queries,service}.ts`, `lib/validation/payroll-edit.ts`, `app/(staff)/payroll/{page,actions}`, `components/staff/payroll/week-actions.tsx`, `payroll-table.tsx`(마감 후 이전 안내 숨김)
+  - 테스트 체크리스트(Playwright, dvnqzn 설정의 운영 빌드)
+    - [x] 계산, 마감, 마감 일시 표시, 새 계산 안내 숨김, 연회 근무시간 화면 읽기 전용
+    - [x] 재계산 필요 상태의 마감 버튼 비활성과 대상자 표시, 미입력 확인란, 낡은 탭의 마감 거부
+    - [x] hr에 취소 버튼 없음, hr의 취소 Action 직접 호출 거부, 비로그인 리디렉션, 연회의 급여 화면 403
+    - [x] ADMIN 취소(빈 사유 버튼 비활성, 지급/발송 이력 경고) 후 근무시간 수정, 재계산, 재마감
+    - [x] 직접 API: hr/admin/service의 `payroll_items` 수정/삭제/upsert, `payroll_weeks` 수정/삭제, RPC, 근무시간 저장 거부(항목 값 변화 없음)
+    - [x] 감사 로그 2종, 390px 가로 넘침 없음, 서버 로그에 이름과 연락처 없음(마지막 서버 실행분 확인)
+  - 검증: tsc, lint, build, vitest 682건, 롤백 SQL 38개 시나리오, 위 체크리스트. 임시 계정과 데이터는 삭제. 감사 로그는 남으며, 이력 경고 확인용으로 넣은 가짜 `excel.download` 1건(`meta.e2e019=true`)이 있음
+  - 검증 중 수정: `WeekActions`와 `PayrollTable`의 key가 겹쳐 마감 버튼이 중복되고 확인 창이 '처리 중'에 멈추던 문제
+  - 미검증: 마감과 근무시간 저장/급여 수정의 동시 실행 경합, 휴대폰 실기기, 이력 조회 실패 안내 화면(단위 테스트로만 확인)
+  - 알려진 한계: 서버가 재계산 필요 여부를 확인한 뒤 마감하기 전에 등록된 시급/요율/공휴일은 잡지 못함. 마감자 계정은 삭제할 수 없음(`PAYROLL_WEEK_CLOSED`). 근무시간 입력자 계정도 '급여 반영' 건이 있으면 삭제할 수 없음(`SHIFT_INVALID_STATUS_TRANSITION`, 기존 문제). 앱은 계정을 비활성화만 함
+  - 후속 확인(Task 021): 다운로드 로그는 `action='excel.download'`, `target_table='payroll_weeks'`, `target_id=주차 id`로 남겨야 마감 취소 경고에 잡힘
+  - 후속 확인(Task 025): 경고는 `message_logs.status='success'` 건수를 사용. 발송 이력이 있는 `payroll_items`는 삭제할 수 없음(FK restrict)
 
 **Phase 6 완료 기준**: 주차별 급여가 규칙대로 계산되고 마감/취소 흐름이 권한과 이력을 지키며 동작한다.
 

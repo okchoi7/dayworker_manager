@@ -2,7 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 
 import type { Database } from "@/lib/types/database";
-import { getPayrollWeek, loadPayrollSource } from "./queries";
+import {
+  getPayrollWeek,
+  getReopenWarnings,
+  loadPayrollSource,
+  payrollVersion,
+} from "./queries";
 
 const shiftRow = (n: number, over: object = {}) => ({
   id: `s${n}`,
@@ -87,5 +92,50 @@ describe("getPayrollWeek", () => {
       missing: [{ shiftId: "s2", name: "근로자2", phone: "010-****-5678" }],
     });
     expect(JSON.stringify(view)).not.toContain("01012345678");
+  });
+});
+
+describe("payrollVersion", () => {
+  const load = async (shifts: unknown[]) =>
+    payrollVersion(await loadPayrollSource(fakeClient({ ...rates, shifts }), "2026-11-09"));
+
+  it("조회 순서와 무관하고 근무 건이 바뀌면 달라진다", async () => {
+    const base = await load([shiftRow(1), submitted(2)]);
+    expect(base).toMatch(/^[0-9a-f]{64}$/);
+    expect(await load([submitted(2), shiftRow(1)])).toBe(base);
+    expect(await load([shiftRow(1)])).not.toBe(base);
+    expect(
+      await load([shiftRow(1, { updated_at: "2026-11-12T00:00:00+00:00" }), submitted(2)]),
+    ).not.toBe(base);
+  });
+});
+
+describe("getReopenWarnings", () => {
+  const client = (results: Record<string, { count: number | null; error: unknown }>) => {
+    const from = (table: string) => {
+      const builder = {
+        select: () => builder,
+        eq: () => builder,
+        then: (resolve: (value: unknown) => unknown) => resolve(results[table]),
+      };
+      return builder;
+    };
+    return { from } as unknown as SupabaseClient<Database>;
+  };
+
+  it("발송 성공과 다운로드 건수를 돌려준다", async () => {
+    const results = {
+      message_logs: { count: 2, error: null },
+      audit_logs: { count: 1, error: null },
+    };
+    expect(await getReopenWarnings(client(results), "w")).toEqual({ sent: 2, downloaded: 1 });
+  });
+
+  it("확인하지 못하면 0이 아니라 null", async () => {
+    const results = {
+      message_logs: { count: 0, error: null },
+      audit_logs: { count: null, error: { message: "x" } },
+    };
+    expect(await getReopenWarnings(client(results), "w")).toBeNull();
   });
 });

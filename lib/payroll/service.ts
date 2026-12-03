@@ -3,11 +3,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
 import type { Database } from "@/lib/types/database";
-import type { CalculatePayrollInput, PayrollItemEdit } from "@/lib/validation/payroll-edit";
+import type {
+  CalculatePayrollInput,
+  ClosePayrollWeek,
+  PayrollItemEdit,
+  ReopenPayrollWeek,
+} from "@/lib/validation/payroll-edit";
 
+import { recalcWorkerIds } from "./close";
 import { computeTotals, type PayAmounts } from "./pay";
 import { buildPayrollPreviews } from "./preview";
-import { loadPayrollSource } from "./queries";
+import { loadPayrollSource, payrollVersion } from "./queries";
 
 // 급여 쓰기. client는 로그인한 hr/admin의 클라이언트이며 RLS가 적용된다.
 // 마감 주차 차단, 주차/근무 건 상태, 수정 이력은 DB도 보장한다(20260101001600_payroll_calculation.sql).
@@ -19,6 +25,9 @@ const closed = () => fail("LOCKED", "급여가 마감된 주차는 수정할 수
 const changed = () =>
   fail("CONFLICT", "그 사이 자료가 변경되었습니다. 최신 내용을 확인한 뒤 다시 시도해 주세요.");
 const internal = () => fail("INTERNAL", "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+const notCalculated = () => fail("INVALID_STATE", "계산해 저장한 급여가 없어 마감할 수 없습니다.");
+const recalcRequired = () =>
+  fail("INVALID_STATE", "다시 계산해야 하는 근로자가 있습니다. 급여를 계산한 뒤 마감해 주세요.");
 
 /** 음수가 되는 근로자는 fieldErrors.workerId 로 알려 화면이 이름을 붙인다. */
 function dbFailure(error: DbError) {
@@ -29,6 +38,16 @@ function dbFailure(error: DbError) {
       return changed();
     case "PAYROLL_MANUAL_ITEMS":
       return fail("CONFLICT", "수기 수정한 항목이 있습니다. 유지할지 덮어쓸지 선택해 주세요.");
+    case "PAYROLL_NOT_CALCULATED":
+      return notCalculated();
+    case "PAYROLL_RECALC_REQUIRED":
+      return recalcRequired();
+    case "PAYROLL_NOT_CLOSED":
+      return fail("INVALID_STATE", "마감된 주차가 아닙니다.");
+    case "PAYROLL_REOPEN_REASON_REQUIRED":
+      return fail("VALIDATION", "취소 사유를 입력해 주세요.", {
+        reason: ["취소 사유는 1자 이상 500자 이하로 입력해 주세요."],
+      });
     case "PAYROLL_NO_SHIFTS":
       return fail("INVALID_STATE", "계산할 근무 건이 없습니다.");
     case "PAYROLL_NEGATIVE_NET":
@@ -144,4 +163,48 @@ export async function updatePayrollItem(
     .select("id");
   if (error) return dbFailure(error);
   return data.length === 0 ? changed() : ok();
+}
+
+/**
+ * 마감 확정. client는 로그인한 hr/admin의 클라이언트.
+ * 화면에서 본 자료와 지금 자료가 같고 다시 계산할 것이 없을 때만 마감한다. 감사 로그는 DB가 남긴다.
+ */
+export async function closePayrollWeek(
+  client: Client,
+  { weekStart, version, acknowledgeMissing }: ClosePayrollWeek,
+): Promise<ActionResult<{ headcount: number }>> {
+  const source = await loadPayrollSource(client, weekStart).catch(() => null);
+  if (!source) return internal();
+  if (source.status === "closed") return fail("LOCKED", "이미 마감된 주차입니다.");
+  if (source.status !== "draft" || source.items.length === 0) return notCalculated();
+  if (payrollVersion(source) !== version) return changed();
+
+  const previews = buildPayrollPreviews(weekStart, source.shifts, source.items, source.rates);
+  if (recalcWorkerIds(previews, source.shifts).length > 0) return recalcRequired();
+  if (source.missing.length > 0 && !acknowledgeMissing) {
+    return fail("INVALID_STATE", "근무시간 미입력 근로자를 확인한 뒤 마감해 주세요.");
+  }
+
+  const { data, error } = await client.rpc("close_payroll_week", {
+    p_week_start: weekStart,
+    p_shifts: [
+      ...source.shifts.map((shift) => ({ shift_id: shift.id, updated_at: shift.updatedAt })),
+      ...source.missing.map((shift) => ({ shift_id: shift.shiftId, updated_at: shift.updatedAt })),
+    ],
+    p_items: source.items.map((item) => ({ item_id: item.id, updated_at: item.updated_at })),
+  });
+  return error ? dbFailure(error) : ok({ headcount: data.headcount });
+}
+
+/** 마감 취소. client는 로그인한 admin의 클라이언트. reverted는 '시간 입력됨'으로 되돌린 근무 건 수. */
+export async function reopenPayrollWeek(
+  client: Client,
+  { payrollWeekId, closedAt, reason }: ReopenPayrollWeek,
+): Promise<ActionResult<{ reverted: number }>> {
+  const { data, error } = await client.rpc("reopen_payroll_week", {
+    p_week_id: payrollWeekId,
+    p_closed_at: closedAt,
+    p_reason: reason,
+  });
+  return error ? dbFailure(error) : ok({ reverted: data.reverted });
 }

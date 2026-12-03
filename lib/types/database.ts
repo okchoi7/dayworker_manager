@@ -187,7 +187,17 @@ export type Database = {
       payroll_weeks: Table<PayrollWeekRow>;
       payroll_items: Table<PayrollItemRow>;
       audit_logs: Table<AuditLogRow>;
-      message_logs: Table<MessageLogRow>;
+      message_logs: Omit<Table<MessageLogRow>, "Relationships"> & {
+        Relationships: [
+          {
+            foreignKeyName: "message_logs_payroll_item_id_fkey";
+            columns: ["payroll_item_id"];
+            isOneToOne: false;
+            referencedRelation: "payroll_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       submit_rate_limits: {
         Row: SubmitRateLimitRow;
         Insert: Omit<SubmitRateLimitRow, "hits"> & { hits?: number };
@@ -226,6 +236,18 @@ export type Database = {
           }[];
         };
         Returns: number;
+      };
+      close_payroll_week: {
+        Args: {
+          p_week_start: string;
+          p_shifts: { shift_id: string; updated_at: string }[];
+          p_items: { item_id: string; updated_at: string }[];
+        };
+        Returns: { week_id: string; headcount: number };
+      };
+      reopen_payroll_week: {
+        Args: { p_week_id: string; p_closed_at: string; p_reason: string };
+        Returns: { reverted: number };
       };
       save_payroll_calculation: {
         Args: {
