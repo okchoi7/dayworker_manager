@@ -7,3 +7,8 @@ import { isRole, type Role } from "@/lib/domain/roles";
 export function resolveRole(jwtRole: unknown, profileRole: unknown): Role | null {
   return isRole(jwtRole) && jwtRole === profileRole ? jwtRole : null;
 }
+
+/** 로그인한 뒤 역할이 바뀌어 토큰의 역할이 프로필과 다른 경우. 안내 문구를 구분할 때 쓴다. */
+export function isRoleChanged(jwtRole: unknown, profileRole: unknown): boolean {
+  return isRole(jwtRole) && isRole(profileRole) && jwtRole !== profileRole;
+}

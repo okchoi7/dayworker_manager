@@ -19,6 +19,7 @@ import { useState } from "react";
 const LOGIN_FAILED_MESSAGE = "이메일 또는 비밀번호가 올바르지 않습니다";
 const INACTIVE_MESSAGE =
   "사용할 수 없는 계정입니다. 관리자에게 문의하세요.";
+const ROLE_CHANGED_MESSAGE = "권한이 변경되었습니다. 다시 로그인해 주세요.";
 
 export function LoginForm({
   className,
@@ -98,6 +99,11 @@ export function LoginForm({
               {reason === "inactive" && !error && (
                 <p role="alert" className="text-sm text-red-500">
                   {INACTIVE_MESSAGE}
+                </p>
+              )}
+              {reason === "role-changed" && !error && (
+                <p role="alert" className="text-sm text-red-500">
+                  {ROLE_CHANGED_MESSAGE}
                 </p>
               )}
               {error && (

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # shrimp-task-manager data
 /shrimp_data/
+
+# playwright MCP 산출물
+/.playwright-mcp/

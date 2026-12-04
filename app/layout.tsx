@@ -6,14 +6,11 @@ import { cn } from "@/lib/utils";
 
 const inter = Inter({subsets:['latin'],variable:'--font-sans'});
 
-const defaultUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(defaultUrl),
-  title: "Next.js and Supabase Starter Kit",
-  description: "The fastest way to build apps with Next.js and Supabase",
+  title: "연회장 일용직 관리",
+  description: "연회장 일용직 근로계약, 근무시간, 급여 관리",
+  // 직원용 업무 시스템이므로 검색에 노출하지 않는다.
+  robots: { index: false, follow: false },
 };
 
 const geistSans = Geist({
@@ -28,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn("font-sans", inter.variable)}>
+    <html lang="ko"suppressHydrationWarning className={cn("font-sans", inter.variable)}>
       <body className={`${geistSans.className} antialiased`}>
         <ThemeProvider
           attribute="class"
